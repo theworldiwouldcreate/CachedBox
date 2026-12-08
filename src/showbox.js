@@ -497,92 +497,118 @@ export async function checkFebboxCookieHealth(rawCookie) {
     Cookie: `ui=${cookie}`,
     ...WORKING_HEADERS,
     Referer: "https://www.febbox.com/",
+    Origin: "https://www.febbox.com",
+  };
+
+  const toGB = (val) => {
+    if (val === null || val === undefined) return null;
+    if (typeof val === "string") {
+      const m = val.match(/([\d.]+)\s*(TB|GB|MB|KB|B)?/i);
+      if (!m) return null;
+      const num = parseFloat(m[1]);
+      const unit = (m[2] || "").toUpperCase();
+      if (!Number.isFinite(num) || num < 0) return null;
+      if (unit === "TB") return num * 1024;
+      if (unit === "GB") return num;
+      if (unit === "MB") return num / 1024;
+      if (unit === "KB") return num / (1024 * 1024);
+      if (unit === "B") return num / (1024 * 1024 * 1024);
+      return num > 100 ? num / 1024 : num;
+    }
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return null;
+    if (n > 1024 * 1024 * 10) return n / (1024 * 1024 * 1024);
+    if (n > 100) return n / 1024;
+    return n;
+  };
+
+  const findQuotaInObject = (obj) => {
+    if (!obj || typeof obj !== "object") return null;
+    for (const [k, v] of Object.entries(obj)) {
+      const key = k.toLowerCase();
+      if (
+        key.includes("left") ||
+        key.includes("remain") ||
+        key.includes("free") ||
+        key.includes("flow") ||
+        key.includes("traffic") ||
+        key.includes("quota") ||
+        key.includes("used") ||
+        key.includes("limit")
+      ) {
+        const parsed = toGB(v);
+        if (parsed !== null && parsed >= 0) {
+          return { key, parsed, raw: v };
+        }
+      }
+      if (v && typeof v === "object") {
+        const nested = findQuotaInObject(v);
+        if (nested) return nested;
+      }
+    }
+    return null;
   };
 
   try {
     const endpoints = [
       "https://www.febbox.com/console/user_cards",
       "https://www.febbox.com/console/user_info",
+      "https://www.febbox.com/file/file_share_list?share_key=0gs7OIdo",
     ];
 
-    let data = null;
     for (const ep of endpoints) {
       const res = await fetch(ep, { headers });
       if (!res.ok) continue;
-      const json = await res.json().catch(() => null);
-      if (json && (json.data || json.code === 1 || json.user)) {
-        data = json.data || json.user || json;
-        break;
+      const text = await res.text().catch(() => "");
+      if (!text || text.includes("<!DOCTYPE html>")) continue;
+
+      const json = JSON.parse(text);
+      const data = json?.data ?? json?.user ?? json;
+      const match = findQuotaInObject(data);
+
+      if (match) {
+        const limitGB = 10;
+        let remainingGB = match.parsed;
+        if (match.key.includes("used")) {
+          remainingGB = Math.max(0, limitGB - match.parsed);
+        } else if (match.key.includes("limit")) {
+          remainingGB = match.parsed;
+        }
+        remainingGB = Number(Math.max(0, Math.min(limitGB, remainingGB)).toFixed(2));
+        const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
+
+        return {
+          configured: true,
+          healthy: true,
+          status: "ACTIVE",
+          limitGB,
+          usedGB,
+          remainingGB,
+          latencyMs: Date.now() - started,
+        };
+      }
+
+      if (json && (json.code === 1 || json.status === 1 || json.success)) {
+        return {
+          configured: true,
+          healthy: true,
+          status: "VALID_TOKEN",
+          limitGB: 10,
+          usedGB: 0,
+          remainingGB: 10,
+          latencyMs: Date.now() - started,
+        };
       }
     }
 
-    const latencyMs = Date.now() - started;
-    if (!data) {
-      return {
-        configured: true,
-        healthy: false,
-        status: "INVALID_OR_EXPIRED",
-        limitGB: 10,
-        usedGB: 0,
-        remainingGB: 0,
-        latencyMs,
-      };
-    }
-
-    const flowObj = data.flow || data.traffic || data;
-    const rawLimit =
-      flowObj.traffic_limit ??
-      flowObj.flow_limit ??
-      flowObj.max_flow ??
-      flowObj.limit ??
-      null;
-    const rawUsed =
-      flowObj.traffic_used ??
-      flowObj.flow_used ??
-      flowObj.used_flow ??
-      flowObj.used ??
-      0;
-    const rawLeft =
-      flowObj.traffic_left ??
-      flowObj.flow_left ??
-      flowObj.left_flow ??
-      flowObj.remain ??
-      null;
-
-    const toGB = (val) => {
-      const n = Number(val);
-      if (!Number.isFinite(n) || n < 0) return null;
-      if (n > 1024 * 1024 * 10) return n / (1024 * 1024 * 1024);
-      if (n > 100) return n / 1024;
-      return n;
-    };
-
-    const parsedLimit = toGB(rawLimit);
-    const limitGB =
-      parsedLimit && parsedLimit > 0 ? Number(parsedLimit.toFixed(2)) : 10;
-    const parsedUsed = toGB(rawUsed);
-    const parsedLeft = toGB(rawLeft);
-
-    let remainingGB =
-      parsedLeft !== null
-        ? parsedLeft
-        : parsedUsed !== null
-        ? Math.max(0, limitGB - parsedUsed)
-        : limitGB;
-    let usedGB =
-      parsedUsed !== null ? parsedUsed : Math.max(0, limitGB - remainingGB);
-
-    remainingGB = Number(Math.max(0, Math.min(limitGB, remainingGB)).toFixed(2));
-    usedGB = Number(Math.max(0, Math.min(limitGB, usedGB)).toFixed(2));
-
     return {
       configured: true,
-      healthy: remainingGB > 0.05,
-      status: remainingGB > 0.05 ? "ACTIVE" : "QUOTA_EXHAUSTED",
-      limitGB,
-      usedGB,
-      remainingGB,
-      latencyMs,
+      healthy: false,
+      status: "CHECK_FAILED",
+      limitGB: 10,
+      usedGB: 0,
+      remainingGB: 0,
+      latencyMs: Date.now() - started,
     };
   } catch {
     return {
