@@ -11,6 +11,19 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
+// Recent activity log for this Worker isolate (max 40 entries)
+const recentActivity = [];
+
+function recordActivity(entry) {
+  recentActivity.unshift({
+    time: new Date().toISOString(),
+    ...entry,
+  });
+  if (recentActivity.length > 40) {
+    recentActivity.length = 40;
+  }
+}
+
 function decodeConfig(encoded) {
   try {
     if (!encoded || encoded === "default") return {};
@@ -32,6 +45,30 @@ async function hashCookie(cookie = "") {
     .slice(0, 8)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+function parseMediaParams(rawId) {
+  const idParts = rawId.split(":");
+  const baseId = rawId.startsWith("tmdb:")
+    ? `${idParts[0]}:${idParts[1]}`
+    : idParts[0];
+  const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
+  const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
+  return {
+    baseId,
+    season: season ? Number(season) : null,
+    episode: episode ? Number(episode) : null,
+  };
+}
+
+function buildCacheKey({ mediaType, rawId, cHash, maxCacheGB, episodeOrgMaxGB }) {
+  return new Request(
+    `https://cache.cachedbox.internal/v6/streams?type=${encodeURIComponent(
+      mediaType
+    )}&id=${encodeURIComponent(
+      rawId
+    )}&c=${cHash}&cap=${maxCacheGB}&eorg=${episodeOrgMaxGB}`
+  );
 }
 
 function toStremioStream(raw, config) {
@@ -63,15 +100,77 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.0.1",
+    version: "1.1.0",
     name: displayName,
-    description: `Edge-cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cache cap).`,
+    description: `Instant cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
     idPrefixes: ["tt", "tmdb"],
     catalogs: [],
     behaviorHints: { configurable: true, configurationRequired: false },
+  };
+}
+
+async function fetchAndStoreCache({
+  config,
+  mediaType,
+  rawId,
+  cacheKey,
+  ctx,
+}) {
+  const { baseId, season, episode } = parseMediaParams(rawId);
+  const ttlMinutes = Math.max(
+    5,
+    Math.min(Number(config.ttlMinutes) || 20, 120)
+  );
+  const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
+  const episodeOrgMaxGB = Math.min(
+    Number(config.episodeOrgMaxGB) || 3,
+    maxCacheGB
+  );
+  const cookie = String(config.uiCookie || config.t || "").trim();
+
+  const tmdbId = await resolveTmdbId(baseId, mediaType);
+  if (!tmdbId || !cookie) {
+    return { cachedCount: 0, rawCount: 0, tmdbId: null };
+  }
+
+  const nuvioType = mediaType === "series" ? "tv" : "movie";
+  const rawStreams = await getShowboxStreams(
+    tmdbId,
+    nuvioType,
+    season,
+    episode,
+    cookie
+  );
+
+  const cacheSubsetRaw = selectStreamsForCache(rawStreams || [], mediaType, {
+    maxCacheGB,
+    episodeOrgMaxGB,
+  });
+
+  const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config));
+  if (cachedStreams.length > 0) {
+    const ttlSec = ttlMinutes * 60;
+    const toCache = new Response(JSON.stringify({ streams: cachedStreams }), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": `public, max-age=${ttlSec}`,
+      },
+    });
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(caches.default.put(cacheKey, toCache));
+    } else {
+      await caches.default.put(cacheKey, toCache);
+    }
+  }
+
+  return {
+    cachedCount: cachedStreams.length,
+    rawCount: Array.isArray(rawStreams) ? rawStreams.length : 0,
+    tmdbId,
+    streams: cachedStreams,
   };
 }
 
@@ -90,7 +189,12 @@ export default {
 
     let configSegment = "default";
     let rest = parts;
-    if (parts[0] !== "manifest.json" && parts[0] !== "stream" && parts[0] !== "debug") {
+    if (
+      parts[0] !== "manifest.json" &&
+      parts[0] !== "stream" &&
+      parts[0] !== "cache-status" &&
+      parts[0] !== "warm"
+    ) {
       configSegment = parts[0];
       rest = parts.slice(1);
     }
@@ -110,85 +214,105 @@ export default {
       });
     }
 
-    if (rest[0] === "debug" && rest.length >= 3) {
-      const mediaType = rest[1];
-      const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
-      const idParts = rawId.split(":");
-      const baseId = rawId.startsWith("tmdb:") ? `${idParts[0]}:${idParts[1]}` : idParts[0];
-      const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
-      const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
-      const cookie = String(config.uiCookie || config.t || "").trim();
-      const tmdbId = await resolveTmdbId(baseId, mediaType);
-      const nuvioType = mediaType === "series" ? "tv" : "movie";
-      const rawStreams = tmdbId && cookie
-        ? await getShowboxStreams(
-            tmdbId,
-            nuvioType,
-            season ? Number(season) : null,
-            episode ? Number(episode) : null,
-            cookie
-          )
-        : [];
+    const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
+    const episodeOrgMaxGB = Math.min(
+      Number(config.episodeOrgMaxGB) || 3,
+      maxCacheGB
+    );
+    const cookie = String(config.uiCookie || config.t || "").trim();
+    const cHash = await hashCookie(cookie);
+
+    // Status endpoint for the config monitor
+    if (rest[0] === "cache-status") {
+      const probeType = url.searchParams.get("type");
+      const probeId = url.searchParams.get("id");
+      let probeStatus = null;
+
+      if (probeType && probeId) {
+        const probeKey = buildCacheKey({
+          mediaType: probeType,
+          rawId: probeId,
+          cHash,
+          maxCacheGB,
+          episodeOrgMaxGB,
+        });
+        const hit = await caches.default.match(probeKey);
+        if (hit) {
+          const body = await hit.clone().json().catch(() => ({}));
+          probeStatus = {
+            cached: true,
+            streamCount: Array.isArray(body.streams) ? body.streams.length : 0,
+          };
+        } else {
+          probeStatus = { cached: false, streamCount: 0 };
+        }
+      }
+
+      const userLogs = recentActivity.filter((item) => item.cHash === cHash);
       return new Response(
-        JSON.stringify(
-          {
-            hasCookie: Boolean(cookie),
-            mediaType,
-            rawId,
-            tmdbId,
-            rawStreamCount: rawStreams.length,
-            sample: rawStreams.slice(0, 2),
+        JSON.stringify({
+          cookieHash: cHash,
+          probeStatus,
+          activity: userLogs.slice(0, 20),
+        }),
+        {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
           },
-          null,
-          2
-        ),
-        { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
+        }
       );
     }
 
+    // Optional on-demand warm endpoint so you can pre-cache a title into edge cache
+    if (rest[0] === "warm" && rest.length >= 3) {
+      const mediaType = rest[1];
+      const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
+      const cacheKey = buildCacheKey({
+        mediaType,
+        rawId,
+        cHash,
+        maxCacheGB,
+        episodeOrgMaxGB,
+      });
+      const result = await fetchAndStoreCache({
+        config,
+        mediaType,
+        rawId,
+        cacheKey,
+        ctx,
+      });
+      recordActivity({
+        cHash,
+        mediaType,
+        id: rawId,
+        status: result.cachedCount > 0 ? "WARMED" : "EMPTY",
+        cachedCount: result.cachedCount,
+        rawCount: result.rawCount,
+      });
+      return new Response(JSON.stringify(result), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+      });
+    }
+
+    // Stream endpoint: strictly returns CACHED links only across any client
     if (rest[0] === "stream" && rest.length >= 3) {
       const mediaType = rest[1]; // "movie" or "series"
       const rawId = decodeURIComponent(
         rest.slice(2).join("/").replace(/\.json$/i, "")
       );
-      const idParts = rawId.split(":");
-      const baseId = rawId.startsWith("tmdb:")
-        ? `${idParts[0]}:${idParts[1]}`
-        : idParts[0];
-      const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
-      const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
 
-      const ttlMinutes = Math.max(
-        5,
-        Math.min(Number(config.ttlMinutes) || 20, 120)
-      );
-      const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
-      const episodeOrgMaxGB = Math.min(
-        Number(config.episodeOrgMaxGB) || 3,
-        maxCacheGB
-      );
-      const cookie = String(config.uiCookie || config.t || "").trim();
-      const cHash = await hashCookie(cookie);
-
-      const cacheKey = new Request(
-        `https://cache.cachedbox.internal/v1/streams?type=${encodeURIComponent(
-          mediaType
-        )}&id=${encodeURIComponent(
-          rawId
-        )}&c=${cHash}&cap=${maxCacheGB}&eorg=${episodeOrgMaxGB}`
-      );
-
-      const cache = caches.default;
-      const cachedRes = await cache.match(cacheKey);
-      if (cachedRes) {
-        const hitHeaders = new Headers(cachedRes.headers);
-        hitHeaders.set("X-CachedBox", "HIT");
-        Object.entries(CORS_HEADERS).forEach(([k, v]) => hitHeaders.set(k, v));
-        return new Response(cachedRes.body, { status: 200, headers: hitHeaders });
-      }
-
-      const tmdbId = await resolveTmdbId(baseId, mediaType);
-      if (!tmdbId || !cookie) {
+      if (!cookie) {
+        recordActivity({
+          cHash,
+          mediaType,
+          id: rawId,
+          status: "NO_COOKIE",
+          cachedCount: 0,
+        });
         return new Response(JSON.stringify({ streams: [] }), {
           headers: {
             ...CORS_HEADERS,
@@ -198,38 +322,60 @@ export default {
         });
       }
 
-      const nuvioType = mediaType === "series" ? "tv" : "movie";
-      const rawStreams = await getShowboxStreams(
-        tmdbId,
-        nuvioType,
-        season ? Number(season) : null,
-        episode ? Number(episode) : null,
-        cookie
-      );
-
-      const cacheSubsetRaw = selectStreamsForCache(rawStreams, mediaType, {
+      const cacheKey = buildCacheKey({
+        mediaType,
+        rawId,
+        cHash,
         maxCacheGB,
         episodeOrgMaxGB,
       });
 
-      if (cacheSubsetRaw.length > 0) {
-        const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config));
-        const ttlSec = ttlMinutes * 60;
-        const toCache = new Response(JSON.stringify({ streams: cachedStreams }), {
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": `public, max-age=${ttlSec}`,
-          },
+      const cache = caches.default;
+      const cachedRes = await cache.match(cacheKey);
+
+      if (cachedRes) {
+        const parsed = await cachedRes.clone().json().catch(() => ({ streams: [] }));
+        const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+        recordActivity({
+          cHash,
+          mediaType,
+          id: rawId,
+          status: "HIT",
+          cachedCount: streams.length,
         });
-        ctx.waitUntil(cache.put(cacheKey, toCache));
+        const hitHeaders = new Headers(cachedRes.headers);
+        hitHeaders.set("X-CachedBox", "HIT");
+        Object.entries(CORS_HEADERS).forEach(([k, v]) => hitHeaders.set(k, v));
+        return new Response(JSON.stringify({ streams }), {
+          status: 200,
+          headers: hitHeaders,
+        });
       }
 
-      const allFormatted = (rawStreams || []).map((s) => toStremioStream(s, config));
-      return new Response(JSON.stringify({ streams: allFormatted }), {
+      // Not in cache yet: fetch, filter, and cache subset, while returning ONLY cached subset
+      const result = await fetchAndStoreCache({
+        config,
+        mediaType,
+        rawId,
+        cacheKey,
+        ctx,
+      });
+      const cachedOnlyStreams = result.streams || [];
+
+      recordActivity({
+        cHash,
+        mediaType,
+        id: rawId,
+        status: cachedOnlyStreams.length > 0 ? "CACHED" : "NOT_CACHED",
+        cachedCount: cachedOnlyStreams.length,
+        rawCount: result.rawCount,
+      });
+
+      return new Response(JSON.stringify({ streams: cachedOnlyStreams }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
-          "X-CachedBox": "MISS",
+          "X-CachedBox": cachedOnlyStreams.length > 0 ? "CACHED" : "MISS",
         },
       });
     }
