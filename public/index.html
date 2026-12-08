@@ -71,7 +71,6 @@
       gap: 14px;
     }
 
-    /* Header Bento Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -149,7 +148,6 @@
       box-shadow: 0 0 10px var(--red);
     }
 
-    /* Bento Grid */
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -234,7 +232,6 @@
       color: var(--muted);
     }
 
-    /* Smooth Custom Range Sliders */
     .slider-wrap {
       display: flex;
       flex-direction: column;
@@ -288,7 +285,6 @@
       color: var(--muted);
     }
 
-    /* Inputs & Cookie Row */
     .field-group {
       display: flex;
       flex-direction: column;
@@ -299,9 +295,12 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .text-input {
+      flex: 1;
+      min-width: 140px;
       width: 100%;
       padding: 12px 14px;
       border-radius: 14px;
@@ -312,6 +311,11 @@
       font-size: 0.84rem;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    select.text-input {
+      background-color: var(--card-elevated);
+      color: var(--ink);
     }
 
     .text-input:focus {
@@ -347,7 +351,6 @@
       min-height: 18px;
     }
 
-    /* Formatter Selector Pills */
     .fmt-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -389,7 +392,6 @@
       margin-top: 2px;
     }
 
-    /* Live Stream Preview Box */
     .preview-card {
       background: #0d0d10;
       color: #f4f4f6;
@@ -415,7 +417,6 @@
       white-space: pre-line;
     }
 
-    /* Action Footer Card */
     .manifest-box {
       padding: 12px 14px;
       border-radius: 14px;
@@ -425,6 +426,7 @@
       font-size: 0.74rem;
       line-height: 1.45;
       word-break: break-all;
+      white-space: pre-line;
       color: var(--muted);
     }
 
@@ -486,7 +488,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
         <img
@@ -506,7 +507,6 @@
     </header>
 
     <div class="bento-grid">
-      <!-- FebBox UI Cookie (High-Contrast Card) -->
       <section class="tile contrast full">
         <div class="tile-head">
           <span>FebBox UI Cookie (Required)</span>
@@ -530,7 +530,6 @@
         </div>
       </section>
 
-      <!-- Cache Window TTL -->
       <section class="tile">
         <div class="tile-head">
           <span>Cache Window (TTL)</span>
@@ -546,7 +545,6 @@
         </div>
       </section>
 
-      <!-- Max Cached Link Size -->
       <section class="tile">
         <div class="tile-head">
           <span>Movie Cache Ceiling</span>
@@ -562,7 +560,6 @@
         </div>
       </section>
 
-      <!-- Episode ORG Ceiling -->
       <section class="tile">
         <div class="tile-head">
           <span>Episode ORG Ceiling</span>
@@ -578,7 +575,6 @@
         </div>
       </section>
 
-      <!-- Optional Addon Label -->
       <section class="tile">
         <div class="tile-head">
           <span>Addon Label (Optional)</span>
@@ -593,12 +589,11 @@
             autocomplete="off"
           />
           <div class="cookie-status" style="color: var(--muted);">
-            Shown in manifest title & stream source badge.
+            Shown in manifest title &amp; stream source badge.
           </div>
         </div>
       </section>
 
-      <!-- Stream Card Formatter + Live Preview -->
       <section class="tile full">
         <div class="tile-head">
           <span>Stream Card Formatter</span>
@@ -607,11 +602,11 @@
         <div class="fmt-grid" id="fmtGrid">
           <button type="button" class="fmt-btn active" data-fmt="pawplay">
             <span class="fmt-title">PawPlay OTT</span>
-            <span class="fmt-sub">Clean badges & file size</span>
+            <span class="fmt-sub">Clean badges &amp; file size</span>
           </button>
           <button type="button" class="fmt-btn" data-fmt="nexus">
             <span class="fmt-title">Core Nexus</span>
-            <span class="fmt-sub">Bold header & instant tags</span>
+            <span class="fmt-sub">Bold header &amp; instant tags</span>
           </button>
           <button type="button" class="fmt-btn" data-fmt="rb3">
             <span class="fmt-title">RB3 Clean V4</span>
@@ -619,7 +614,7 @@
           </button>
           <button type="button" class="fmt-btn" data-fmt="cinema">
             <span class="fmt-title">Cinema Card</span>
-            <span class="fmt-sub">Visual, audio & file meta</span>
+            <span class="fmt-sub">Visual, audio &amp; file meta</span>
           </button>
         </div>
         <div class="preview-card">
@@ -628,7 +623,36 @@
         </div>
       </section>
 
-      <!-- Manifest Output & Install -->
+      <section class="tile full">
+        <div class="tile-head">
+          <span>Cache Monitor</span>
+          <span class="badge-chip" id="monitorBadge">IDLE</span>
+        </div>
+        <div class="field-group">
+          <div class="input-row">
+            <select id="probeType" class="text-input" style="max-width: 120px;">
+              <option value="series">Series</option>
+              <option value="movie">Movie</option>
+            </select>
+            <input
+              id="probeId"
+              class="text-input"
+              type="text"
+              placeholder="e.g. tt0460649:1:6 or tt0137523"
+              autocomplete="off"
+            />
+            <button class="mini-btn" id="checkCacheBtn" type="button">Check</button>
+            <button class="mini-btn" id="warmCacheBtn" type="button">Warm</button>
+          </div>
+          <div class="cookie-status" id="probeResult" style="color: var(--muted);">
+            Check if a title/episode is cached or pre-warm it into Cloudflare edge cache.
+          </div>
+          <div class="manifest-box" id="activityLog" style="color: var(--ink);">
+            No recent cache activity recorded in this Worker instance yet.
+          </div>
+        </div>
+      </section>
+
       <section class="tile full">
         <div class="tile-head">
           <span>Addon Manifest URL</span>
@@ -650,7 +674,6 @@
     let selectedFmt = "pawplay";
     let rafPending = false;
 
-    // Theme toggle
     $("themeBtn").addEventListener("click", () => {
       const root = document.documentElement;
       const isDark = root.dataset.theme === "dark";
@@ -658,7 +681,6 @@
       $("themeLabel").textContent = isDark ? "Light Deck" : "Dark Deck";
     });
 
-    // Show / Hide cookie
     $("toggleVisBtn").addEventListener("click", () => {
       const inp = $("uiCookie");
       const hidden = inp.type === "password";
@@ -666,7 +688,6 @@
       $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
-    // Formatter pills
     $("fmtGrid").addEventListener("click", (e) => {
       const btn = e.target.closest(".fmt-btn");
       if (!btn) return;
@@ -776,6 +797,81 @@
       requestAnimationFrame(updateAll);
     }
 
+    function getConfigBaseUrl() {
+      const manifestText = $("manifestBox").textContent.trim();
+      if (manifestText.startsWith("http")) {
+        return manifestText.replace(/\/manifest\.json$/, "");
+      }
+      const cleanPath = window.location.pathname
+        .replace(/\/configure\/?$/, "")
+        .replace(/\/+$/, "");
+      return `${window.location.origin}${cleanPath}/default`;
+    }
+
+    async function refreshMonitor(withProbe = false) {
+      const baseUrl = getConfigBaseUrl();
+      const params = new URLSearchParams();
+      if (withProbe) {
+        const pType = $("probeType").value;
+        const pId = $("probeId").value.trim();
+        if (pId) {
+          params.set("type", pType);
+          params.set("id", pId);
+        }
+      }
+      const qs = params.toString() ? `?${params.toString()}` : "";
+      $("monitorBadge").textContent = "CHECKING";
+      try {
+        const res = await fetch(`${baseUrl}/cache-status${qs}`);
+        const data = await res.json();
+
+        if (data.probeStatus) {
+          $("probeResult").style.color = data.probeStatus.cached
+            ? "var(--green)"
+            : "var(--red)";
+          $("probeResult").textContent = data.probeStatus.cached
+            ? `CACHED (${data.probeStatus.streamCount} link(s) ready in edge cache)`
+            : "NOT CACHED yet — hit Warm or open once in Stremio/Nuvio to cache.";
+        }
+
+        if (Array.isArray(data.activity) && data.activity.length > 0) {
+          $("activityLog").textContent = data.activity
+            .slice(0, 8)
+            .map(
+              (a) =>
+                `[${a.status}] ${a.mediaType}:${a.id} → ${a.cachedCount ?? 0} cached (${a.time.slice(11, 19)} UTC)`
+            )
+            .join("\n");
+        }
+        $("monitorBadge").textContent = "LIVE";
+      } catch {
+        $("monitorBadge").textContent = "OFFLINE";
+      }
+    }
+
+    $("checkCacheBtn").addEventListener("click", () => refreshMonitor(true));
+
+    $("warmCacheBtn").addEventListener("click", async () => {
+      const pType = $("probeType").value;
+      const pId = $("probeId").value.trim();
+      if (!pId) return;
+      const baseUrl = getConfigBaseUrl();
+      $("monitorBadge").textContent = "WARMING";
+      $("probeResult").style.color = "var(--cyan)";
+      $("probeResult").textContent = `Fetching & filtering ${pType} ${pId}...`;
+      try {
+        const res = await fetch(`${baseUrl}/warm/${encodeURIComponent(pType)}/${encodeURIComponent(pId)}`);
+        const data = await res.json();
+        await refreshMonitor(true);
+        $("probeResult").textContent =
+          data.cachedCount > 0
+            ? `Cached ${data.cachedCount} stream(s) (from ${data.rawCount} raw).`
+            : "No qualifying streams found to cache for this title.";
+      } catch {
+        $("monitorBadge").textContent = "ERROR";
+      }
+    });
+
     ["ttl", "maxCacheGB", "episodeOrgMaxGB", "uiCookie", "addonName"].forEach((id) => {
       $(id).addEventListener("input", scheduleUpdate, { passive: true });
     });
@@ -789,6 +885,8 @@
     });
 
     updateAll();
+    setInterval(() => refreshMonitor(false), 15000);
+    refreshMonitor(false);
   </script>
 </body>
 </html>
