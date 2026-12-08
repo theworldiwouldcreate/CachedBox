@@ -1,6 +1,10 @@
 import { selectStreamsForCache } from "./cache-filter.js";
 import { formatStream } from "./formatter.js";
-import { getShowboxStreams, resolveTmdbId } from "./showbox.js";
+import {
+  getShowboxStreams,
+  resolveMediaByIdOrTitle,
+  searchTmdbByTitle,
+} from "./showbox.js";
 
 const LOGO_URL =
   "https://raw.githubusercontent.com/theworldiwouldcreate/CachedBox/main/logo.png";
@@ -11,18 +15,8 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-// Recent activity log for this Worker isolate (max 40 entries)
-const recentActivity = [];
-
-function recordActivity(entry) {
-  recentActivity.unshift({
-    time: new Date().toISOString(),
-    ...entry,
-  });
-  if (recentActivity.length > 40) {
-    recentActivity.length = 40;
-  }
-}
+// Track cached items for automatic display + time-left calculation
+const cachedRegistry = new Map();
 
 function decodeConfig(encoded) {
   try {
@@ -63,7 +57,7 @@ function parseMediaParams(rawId) {
 
 function buildCacheKey({ mediaType, rawId, cHash, maxCacheGB, episodeOrgMaxGB }) {
   return new Request(
-    `https://cache.cachedbox.internal/v6/streams?type=${encodeURIComponent(
+    `https://cache.cachedbox.internal/v7/streams?type=${encodeURIComponent(
       mediaType
     )}&id=${encodeURIComponent(
       rawId
@@ -100,7 +94,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.1.0",
+    version: "1.2.0",
     name: displayName,
     description: `Instant cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -112,10 +106,54 @@ function buildManifest(config) {
   };
 }
 
-async function fetchAndStoreCache({
+async function getActiveCachedEntries(cHash) {
+  const now = Date.now();
+  const active = [];
+
+  for (const [entryKey, meta] of cachedRegistry.entries()) {
+    if (meta.cHash !== cHash) continue;
+    const remainingMs = meta.expiresAt - now;
+    if (remainingMs <= 0) {
+      cachedRegistry.delete(entryKey);
+      continue;
+    }
+
+    const hit = await caches.default.match(new Request(meta.cacheUrl));
+    if (!hit) {
+      cachedRegistry.delete(entryKey);
+      continue;
+    }
+
+    const body = await hit.clone().json().catch(() => ({}));
+    const streams = Array.isArray(body.streams) ? body.streams : [];
+    if (streams.length === 0) {
+      cachedRegistry.delete(entryKey);
+      continue;
+    }
+
+    active.push({
+      mediaType: meta.mediaType,
+      id: meta.rawId,
+      title: meta.title,
+      year: meta.year || "",
+      season: meta.season || null,
+      episode: meta.episode || null,
+      streamCount: streams.length,
+      expiresAt: meta.expiresAt,
+      remainingSec: Math.max(1, Math.floor(remainingMs / 1000)),
+    });
+  }
+
+  active.sort((a, b) => a.remainingSec - b.remainingSec);
+  return active;
+}
+
+async function populateCacheForTitle({
   config,
   mediaType,
   rawId,
+  customTitle = "",
+  customYear = null,
   cacheKey,
   ctx,
 }) {
@@ -130,19 +168,28 @@ async function fetchAndStoreCache({
     maxCacheGB
   );
   const cookie = String(config.uiCookie || config.t || "").trim();
+  const cHash = await hashCookie(cookie);
 
-  const tmdbId = await resolveTmdbId(baseId, mediaType);
-  if (!tmdbId || !cookie) {
-    return { cachedCount: 0, rawCount: 0, tmdbId: null };
+  const resolved = await resolveMediaByIdOrTitle({
+    rawId: baseId,
+    title: customTitle,
+    year: customYear,
+    stremioType: mediaType,
+  });
+
+  if (!resolved?.tmdbId || !cookie) {
+    return { cachedCount: 0, rawCount: 0, streams: [], title: customTitle || rawId };
   }
 
   const nuvioType = mediaType === "series" ? "tv" : "movie";
-  const rawStreams = await getShowboxStreams(
-    tmdbId,
+  const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
+    resolved.tmdbId,
     nuvioType,
     season,
     episode,
-    cookie
+    cookie,
+    config.ossGroup || null,
+    resolved
   );
 
   const cacheSubsetRaw = selectStreamsForCache(rawStreams || [], mediaType, {
@@ -151,14 +198,34 @@ async function fetchAndStoreCache({
   });
 
   const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config));
+  const displayTitle = mediaInfo?.title || resolved.title || rawId;
+  const displayYear = mediaInfo?.year || resolved.year || "";
+
   if (cachedStreams.length > 0) {
     const ttlSec = ttlMinutes * 60;
-    const toCache = new Response(JSON.stringify({ streams: cachedStreams }), {
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": `public, max-age=${ttlSec}`,
-      },
+    const expiresAt = Date.now() + ttlSec * 1000;
+    const toCache = new Response(
+      JSON.stringify({ streams: cachedStreams, expiresAt, title: displayTitle }),
+      {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": `public, max-age=${ttlSec}`,
+        },
+      }
+    );
+
+    cachedRegistry.set(cacheKey.url, {
+      cHash,
+      mediaType,
+      rawId,
+      title: displayTitle,
+      year: displayYear,
+      season,
+      episode,
+      expiresAt,
+      cacheUrl: cacheKey.url,
     });
+
     if (ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(caches.default.put(cacheKey, toCache));
     } else {
@@ -169,8 +236,9 @@ async function fetchAndStoreCache({
   return {
     cachedCount: cachedStreams.length,
     rawCount: Array.isArray(rawStreams) ? rawStreams.length : 0,
-    tmdbId,
     streams: cachedStreams,
+    title: displayTitle,
+    year: displayYear,
   };
 }
 
@@ -193,6 +261,7 @@ export default {
       parts[0] !== "manifest.json" &&
       parts[0] !== "stream" &&
       parts[0] !== "cache-status" &&
+      parts[0] !== "search-title" &&
       parts[0] !== "warm"
     ) {
       configSegment = parts[0];
@@ -214,6 +283,20 @@ export default {
       });
     }
 
+    // TMDB Search by Title endpoint for the Search tab
+    if (rest[0] === "search-title") {
+      const q = url.searchParams.get("q") || "";
+      const type = url.searchParams.get("type") || "movie";
+      const year = url.searchParams.get("year") || null;
+      const items = await searchTmdbByTitle(q, type, year);
+      return new Response(JSON.stringify({ results: items }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+      });
+    }
+
     const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
     const episodeOrgMaxGB = Math.min(
       Number(config.episodeOrgMaxGB) || 3,
@@ -222,38 +305,14 @@ export default {
     const cookie = String(config.uiCookie || config.t || "").trim();
     const cHash = await hashCookie(cookie);
 
-    // Status endpoint for the config monitor
+    // Automatic cached items list + time left before expiry
     if (rest[0] === "cache-status") {
-      const probeType = url.searchParams.get("type");
-      const probeId = url.searchParams.get("id");
-      let probeStatus = null;
-
-      if (probeType && probeId) {
-        const probeKey = buildCacheKey({
-          mediaType: probeType,
-          rawId: probeId,
-          cHash,
-          maxCacheGB,
-          episodeOrgMaxGB,
-        });
-        const hit = await caches.default.match(probeKey);
-        if (hit) {
-          const body = await hit.clone().json().catch(() => ({}));
-          probeStatus = {
-            cached: true,
-            streamCount: Array.isArray(body.streams) ? body.streams.length : 0,
-          };
-        } else {
-          probeStatus = { cached: false, streamCount: 0 };
-        }
-      }
-
-      const userLogs = recentActivity.filter((item) => item.cHash === cHash);
+      const items = await getActiveCachedEntries(cHash);
       return new Response(
         JSON.stringify({
           cookieHash: cHash,
-          probeStatus,
-          activity: userLogs.slice(0, 20),
+          totalCachedTitles: items.length,
+          items,
         }),
         {
           headers: {
@@ -264,10 +323,12 @@ export default {
       );
     }
 
-    // Optional on-demand warm endpoint so you can pre-cache a title into edge cache
+    // Cache a title/episode by title or ID
     if (rest[0] === "warm" && rest.length >= 3) {
       const mediaType = rest[1];
       const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
+      const customTitle = url.searchParams.get("title") || "";
+      const customYear = url.searchParams.get("year") || null;
       const cacheKey = buildCacheKey({
         mediaType,
         rawId,
@@ -275,20 +336,14 @@ export default {
         maxCacheGB,
         episodeOrgMaxGB,
       });
-      const result = await fetchAndStoreCache({
+      const result = await populateCacheForTitle({
         config,
         mediaType,
         rawId,
+        customTitle,
+        customYear,
         cacheKey,
         ctx,
-      });
-      recordActivity({
-        cHash,
-        mediaType,
-        id: rawId,
-        status: result.cachedCount > 0 ? "WARMED" : "EMPTY",
-        cachedCount: result.cachedCount,
-        rawCount: result.rawCount,
       });
       return new Response(JSON.stringify(result), {
         headers: {
@@ -298,7 +353,7 @@ export default {
       });
     }
 
-    // Stream endpoint: strictly returns CACHED links only across any client
+    // Stream endpoint: always returns cached links only across Stremio/Nuvio/clients
     if (rest[0] === "stream" && rest.length >= 3) {
       const mediaType = rest[1]; // "movie" or "series"
       const rawId = decodeURIComponent(
@@ -306,13 +361,6 @@ export default {
       );
 
       if (!cookie) {
-        recordActivity({
-          cHash,
-          mediaType,
-          id: rawId,
-          status: "NO_COOKIE",
-          cachedCount: 0,
-        });
         return new Response(JSON.stringify({ streams: [] }), {
           headers: {
             ...CORS_HEADERS,
@@ -336,24 +384,17 @@ export default {
       if (cachedRes) {
         const parsed = await cachedRes.clone().json().catch(() => ({ streams: [] }));
         const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
-        recordActivity({
-          cHash,
-          mediaType,
-          id: rawId,
-          status: "HIT",
-          cachedCount: streams.length,
-        });
-        const hitHeaders = new Headers(cachedRes.headers);
-        hitHeaders.set("X-CachedBox", "HIT");
-        Object.entries(CORS_HEADERS).forEach(([k, v]) => hitHeaders.set(k, v));
         return new Response(JSON.stringify({ streams }), {
           status: 200,
-          headers: hitHeaders,
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
+            "X-CachedBox": "HIT",
+          },
         });
       }
 
-      // Not in cache yet: fetch, filter, and cache subset, while returning ONLY cached subset
-      const result = await fetchAndStoreCache({
+      const result = await populateCacheForTitle({
         config,
         mediaType,
         rawId,
@@ -361,15 +402,6 @@ export default {
         ctx,
       });
       const cachedOnlyStreams = result.streams || [];
-
-      recordActivity({
-        cHash,
-        mediaType,
-        id: rawId,
-        status: cachedOnlyStreams.length > 0 ? "CACHED" : "NOT_CACHED",
-        cachedCount: cachedOnlyStreams.length,
-        rawCount: result.rawCount,
-      });
 
       return new Response(JSON.stringify({ streams: cachedOnlyStreams }), {
         headers: {
