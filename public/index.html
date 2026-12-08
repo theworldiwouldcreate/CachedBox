@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CachedBox — Studio Config</title>
+  <title>CachedBox — Cinemeta Edge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #0c0c0e;
-      --grid-line: rgba(255, 255, 255, 0.03);
-      --card: #161619;
-      --card-elevated: #1e1e23;
+      --grid-line: rgba(255, 255, 255, 0.028);
+      --card: #151519;
+      --card-elevated: #1e1e24;
       --card-contrast: #f4f4f1;
       --ink: #f5f5f3;
       --ink-contrast: #111113;
@@ -23,7 +23,7 @@
       --green: #22c55e;
       --border: rgba(255, 255, 255, 0.08);
       --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-      --radius: 24px;
+      --radius: 22px;
       --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -47,10 +47,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
     body {
       background-color: var(--bg);
       background-image:
@@ -59,13 +55,12 @@
       background-size: 28px 28px;
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 18px 14px 48px;
+      padding: 16px 14px 96px;
       min-height: 100vh;
-      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     .container {
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       display: grid;
       gap: 14px;
@@ -90,18 +85,16 @@
     }
 
     .brand-logo {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
       object-fit: cover;
-      box-shadow: 0 4px 14px rgba(25, 167, 255, 0.25);
     }
 
     .brand-name {
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 900;
-      font-size: 1.65rem;
-      letter-spacing: -0.01em;
+      font-size: 1.6rem;
       line-height: 1;
     }
 
@@ -111,7 +104,7 @@
 
     .brand-meta {
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
@@ -126,26 +119,28 @@
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 8px 13px;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
       cursor: pointer;
-      transition: transform 0.2s var(--spring), background 0.2s ease;
-    }
-
-    .theme-pill:active {
-      transform: scale(0.94);
     }
 
     .orb {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--red);
-      box-shadow: 0 0 10px var(--red);
+    }
+
+    .page {
+      display: none;
+      gap: 14px;
+    }
+
+    .page.active {
+      display: grid;
     }
 
     .bento-grid {
@@ -168,9 +163,7 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-      transition: transform 0.22s var(--spring), border-color 0.2s ease;
+      gap: 12px;
     }
 
     .tile.full {
@@ -193,7 +186,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      opacity: 0.72;
+      opacity: 0.75;
     }
 
     .badge-chip {
@@ -205,11 +198,6 @@
       opacity: 1;
     }
 
-    .tile.contrast .badge-chip {
-      background: rgba(25, 167, 255, 0.2);
-      color: var(--cyan);
-    }
-
     .hero-metric {
       display: flex;
       align-items: baseline;
@@ -219,23 +207,16 @@
     .hero-metric .num {
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 900;
-      font-size: 3.1rem;
+      font-size: 3rem;
       line-height: 0.92;
-      letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
 
     .hero-metric .unit {
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 800;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       color: var(--muted);
-    }
-
-    .slider-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
 
     input[type="range"] {
@@ -257,38 +238,7 @@
       border-radius: 50%;
       background: var(--cyan);
       border: 3px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
       cursor: grab;
-      transition: transform 0.18s var(--spring);
-    }
-
-    input[type="range"]::-webkit-slider-thumb:active {
-      transform: scale(1.18);
-      cursor: grabbing;
-    }
-
-    input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--cyan);
-      border: 3px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-      cursor: grab;
-    }
-
-    .ticks {
-      display: flex;
-      justify-content: space-between;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.65rem;
-      color: var(--muted);
-    }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
 
     .input-row {
@@ -300,7 +250,7 @@
 
     .text-input {
       flex: 1;
-      min-width: 140px;
+      min-width: 130px;
       width: 100%;
       padding: 12px 14px;
       border-radius: 14px;
@@ -310,7 +260,6 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 0.84rem;
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     select.text-input {
@@ -318,37 +267,23 @@
       color: var(--ink);
     }
 
-    .text-input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px var(--cyan-glow);
-    }
-
     .mini-btn {
       flex-shrink: 0;
-      padding: 12px 13px;
+      padding: 12px 14px;
       border-radius: 14px;
-      border: 1px solid rgba(128, 128, 138, 0.3);
-      background: rgba(128, 128, 138, 0.18);
-      color: inherit;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.18s var(--spring), background 0.15s ease;
+      transition: transform 0.16s var(--spring);
     }
 
     .mini-btn:active {
-      transform: scale(0.94);
-    }
-
-    .cookie-status {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 18px;
+      transform: scale(0.95);
     }
 
     .fmt-grid {
@@ -365,16 +300,11 @@
       background: var(--card-elevated);
       color: var(--ink);
       cursor: pointer;
-      transition: transform 0.18s var(--spring), border-color 0.18s ease, background 0.18s ease;
-    }
-
-    .fmt-btn:active {
-      transform: scale(0.96);
     }
 
     .fmt-btn.active {
       border-color: var(--cyan);
-      background: rgba(25, 167, 255, 0.13);
+      background: rgba(25, 167, 255, 0.14);
       box-shadow: 0 0 0 1px var(--cyan);
     }
 
@@ -406,7 +336,7 @@
     .preview-name {
       font-weight: 800;
       font-size: 0.92rem;
-      color: #ffffff;
+      color: #fff;
     }
 
     .preview-body {
@@ -424,9 +354,7 @@
       border: 1px dashed rgba(128, 128, 138, 0.35);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.74rem;
-      line-height: 1.45;
       word-break: break-all;
-      white-space: pre-line;
       color: var(--muted);
     }
 
@@ -442,29 +370,17 @@
       gap: 10px;
     }
 
-    @media (max-width: 500px) {
-      .btn-row {
-        grid-template-columns: 1fr;
-      }
-    }
-
     .cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 14px 18px;
+      padding: 13px 16px;
       border-radius: 16px;
       border: none;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       text-decoration: none;
       cursor: pointer;
-      transition: transform 0.2s var(--spring), opacity 0.2s ease, filter 0.2s ease;
-    }
-
-    .cta:active:not(.disabled) {
-      transform: scale(0.96);
     }
 
     .cta.primary {
@@ -484,6 +400,132 @@
       pointer-events: none;
       box-shadow: none;
     }
+
+    /* Cinemeta-Style Title Grid */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .poster-card {
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .poster-img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      background: #101014;
+      display: block;
+    }
+
+    .poster-meta {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .poster-title {
+      font-weight: 800;
+      font-size: 0.84rem;
+      line-height: 1.25;
+    }
+
+    .poster-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    /* Cached Items List */
+    .cached-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .cached-row {
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cached-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .cached-id {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ttl-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(520px, calc(100% - 24px));
+      background: rgba(21, 21, 25, 0.9);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      z-index: 50;
+    }
+
+    html[data-theme="light"] .bottom-nav {
+      background: rgba(246, 246, 243, 0.92);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .nav-btn.active {
+      background: var(--cyan);
+      color: #061019;
+    }
   </style>
 </head>
 <body>
@@ -497,22 +539,23 @@
         />
         <div>
           <div class="brand-name">Cached<span>Box</span></div>
-          <div class="brand-meta">Edge Cache • ShowBox Engine</div>
+          <div class="brand-meta" id="headerSub">Cinemeta Edge • Config</div>
         </div>
       </div>
       <button class="theme-pill" id="themeBtn" type="button">
         <span class="orb"></span>
-        <span id="themeLabel">Dark Deck</span>
+        <span id="themeLabel">Dark</span>
       </button>
     </header>
 
-    <div class="bento-grid">
-      <section class="tile contrast full">
-        <div class="tile-head">
-          <span>FebBox UI Cookie (Required)</span>
-          <span class="badge-chip">10 GB Quota Safe</span>
-        </div>
-        <div class="field-group">
+    <!-- PAGE 1: CONFIGURE -->
+    <main class="page active" id="page-config">
+      <div class="bento-grid">
+        <section class="tile contrast full">
+          <div class="tile-head">
+            <span>FebBox UI Cookie (Required)</span>
+            <span class="badge-chip">10 GB Quota Safe</span>
+          </div>
           <div class="input-row">
             <input
               id="uiCookie"
@@ -524,163 +567,204 @@
             />
             <button class="mini-btn" id="toggleVisBtn" type="button">Show</button>
           </div>
-          <div class="cookie-status" id="cookieStatus">
-            <span>Enter your FebBox ui cookie to unlock your addon manifest.</span>
+          <div id="cookieStatus" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;">
+            Paste your FebBox ui cookie to unlock your addon manifest.
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="tile">
-        <div class="tile-head">
-          <span>Cache Window (TTL)</span>
-          <span class="badge-chip">Edge PoP</span>
-        </div>
-        <div class="hero-metric">
-          <span class="num" id="ttlNum">20</span>
-          <span class="unit">MIN</span>
-        </div>
-        <div class="slider-wrap">
+        <section class="tile">
+          <div class="tile-head">
+            <span>Cache TTL</span>
+            <span class="badge-chip">Edge Timer</span>
+          </div>
+          <div class="hero-metric">
+            <span class="num" id="ttlNum">20</span>
+            <span class="unit">MIN</span>
+          </div>
           <input id="ttl" type="range" min="10" max="60" step="5" value="20" />
-          <div class="ticks"><span>10m</span><span>20m</span><span>40m</span><span>60m</span></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="tile">
-        <div class="tile-head">
-          <span>Movie Cache Ceiling</span>
-          <span class="badge-chip">Hard Max 10 GB</span>
-        </div>
-        <div class="hero-metric">
-          <span class="num" id="capNum">5.0</span>
-          <span class="unit">GB</span>
-        </div>
-        <div class="slider-wrap">
+        <section class="tile">
+          <div class="tile-head">
+            <span>Movie Cache Cap</span>
+            <span class="badge-chip">Max 10 GB</span>
+          </div>
+          <div class="hero-metric">
+            <span class="num" id="capNum">5.0</span>
+            <span class="unit">GB</span>
+          </div>
           <input id="maxCacheGB" type="range" min="1" max="10" step="0.5" value="5" />
-          <div class="ticks"><span>1 GB</span><span>5 GB</span><span>10 GB</span></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="tile">
-        <div class="tile-head">
-          <span>Episode ORG Ceiling</span>
-          <span class="badge-chip">≤ 1080p HLS</span>
-        </div>
-        <div class="hero-metric">
-          <span class="num" id="epOrgNum">3.0</span>
-          <span class="unit">GB</span>
-        </div>
-        <div class="slider-wrap">
+        <section class="tile">
+          <div class="tile-head">
+            <span>Episode ORG Ceiling</span>
+            <span class="badge-chip">Series Rule</span>
+          </div>
+          <div class="hero-metric">
+            <span class="num" id="epOrgNum">3.0</span>
+            <span class="unit">GB</span>
+          </div>
           <input id="episodeOrgMaxGB" type="range" min="0.5" max="8" step="0.5" value="3" />
-          <div class="ticks"><span>0.5 GB</span><span>3 GB</span><span>8 GB</span></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="tile">
-        <div class="tile-head">
-          <span>Addon Label (Optional)</span>
-          <span class="badge-chip">Multi-Profile</span>
-        </div>
-        <div class="field-group">
+        <section class="tile">
+          <div class="tile-head">
+            <span>Custom Name</span>
+            <span class="badge-chip">CachedBox (Name)</span>
+          </div>
           <input
             id="addonName"
             class="text-input"
             type="text"
-            placeholder="e.g. RUVI or TV"
+            placeholder="e.g. Ruvi"
             autocomplete="off"
           />
-          <div class="cookie-status" style="color: var(--muted);">
-            Shown in manifest title &amp; stream source badge.
+        </section>
+
+        <section class="tile full">
+          <div class="tile-head">
+            <span>Stream Card Formatter</span>
+            <span class="badge-chip">Live Preview</span>
           </div>
+          <div class="fmt-grid" id="fmtGrid">
+            <button type="button" class="fmt-btn active" data-fmt="pawplay">
+              <span class="fmt-title">PawPlay OTT</span>
+              <span class="fmt-sub">Clean badges &amp; file size</span>
+            </button>
+            <button type="button" class="fmt-btn" data-fmt="nexus">
+              <span class="fmt-title">Core Nexus</span>
+              <span class="fmt-sub">Bold header &amp; instant tags</span>
+            </button>
+            <button type="button" class="fmt-btn" data-fmt="rb3">
+              <span class="fmt-title">RB3 Clean V4</span>
+              <span class="fmt-sub">Minimalist spec lines</span>
+            </button>
+            <button type="button" class="fmt-btn" data-fmt="cinema">
+              <span class="fmt-title">Cinema Card</span>
+              <span class="fmt-sub">Visual, audio &amp; file meta</span>
+            </button>
+          </div>
+          <div class="preview-card">
+            <div class="preview-name" id="prevName"></div>
+            <div class="preview-body" id="prevTitle"></div>
+          </div>
+        </section>
+
+        <section class="tile full">
+          <div class="tile-head">
+            <span>Manifest URL</span>
+            <span class="badge-chip" id="stateBadge">LOCKED</span>
+          </div>
+          <div class="manifest-box" id="manifestBox">
+            Paste your FebBox ui cookie above to generate your CachedBox manifest URL.
+          </div>
+          <div class="btn-row">
+            <a class="cta primary disabled" id="installBtn" href="#">Install in Stremio</a>
+            <button class="cta secondary disabled" id="copyBtn" type="button">Copy Manifest URL</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PAGE 2: TITLE SEARCH (TMDB BY TITLE) -->
+    <main class="page" id="page-search">
+      <section class="tile">
+        <div class="tile-head">
+          <span>Search By Title (TMDB)</span>
+          <span class="badge-chip">Cinemeta Style</span>
+        </div>
+        <div class="input-row">
+          <select id="searchType" class="text-input" style="max-width: 120px;">
+            <option value="movie">Movie</option>
+            <option value="series">Series</option>
+          </select>
+          <input
+            id="searchQuery"
+            class="text-input"
+            type="text"
+            placeholder="Type movie or show title..."
+            autocomplete="off"
+          />
+          <input
+            id="searchYear"
+            class="text-input"
+            type="text"
+            placeholder="Year"
+            style="max-width: 90px;"
+          />
+          <button class="mini-btn" id="searchBtn" type="button">Search</button>
+        </div>
+        <div class="input-row" id="episodeInputs" style="display: none;">
+          <input id="searchSeason" class="text-input" type="number" min="1" placeholder="Season (e.g. 1)" />
+          <input id="searchEpisode" class="text-input" type="number" min="1" placeholder="Episode (e.g. 6)" />
         </div>
       </section>
 
-      <section class="tile full">
+      <section class="tile">
         <div class="tile-head">
-          <span>Stream Card Formatter</span>
-          <span class="badge-chip">Live Preview</span>
+          <span>Title Matches</span>
+          <span class="badge-chip" id="searchCount">0</span>
         </div>
-        <div class="fmt-grid" id="fmtGrid">
-          <button type="button" class="fmt-btn active" data-fmt="pawplay">
-            <span class="fmt-title">PawPlay OTT</span>
-            <span class="fmt-sub">Clean badges &amp; file size</span>
-          </button>
-          <button type="button" class="fmt-btn" data-fmt="nexus">
-            <span class="fmt-title">Core Nexus</span>
-            <span class="fmt-sub">Bold header &amp; instant tags</span>
-          </button>
-          <button type="button" class="fmt-btn" data-fmt="rb3">
-            <span class="fmt-title">RB3 Clean V4</span>
-            <span class="fmt-sub">Minimalist spec lines</span>
-          </button>
-          <button type="button" class="fmt-btn" data-fmt="cinema">
-            <span class="fmt-title">Cinema Card</span>
-            <span class="fmt-sub">Visual, audio &amp; file meta</span>
-          </button>
-        </div>
-        <div class="preview-card">
-          <div class="preview-name" id="prevName"></div>
-          <div class="preview-body" id="prevTitle"></div>
+        <div class="catalog-grid" id="searchResults">
+          <div class="poster-sub">Search a title above to pull matching movies or shows.</div>
         </div>
       </section>
+    </main>
 
-      <section class="tile full">
+    <!-- PAGE 3: CACHED LIST & TIME LEFT -->
+    <main class="page" id="page-cached">
+      <section class="tile">
         <div class="tile-head">
-          <span>Cache Monitor</span>
-          <span class="badge-chip" id="monitorBadge">IDLE</span>
+          <span>Active Cached Titles</span>
+          <span class="badge-chip" id="cachedCount">0 ITEMS</span>
         </div>
-        <div class="field-group">
-          <div class="input-row">
-            <select id="probeType" class="text-input" style="max-width: 120px;">
-              <option value="series">Series</option>
-              <option value="movie">Movie</option>
-            </select>
-            <input
-              id="probeId"
-              class="text-input"
-              type="text"
-              placeholder="e.g. tt0460649:1:6 or tt0137523"
-              autocomplete="off"
-            />
-            <button class="mini-btn" id="checkCacheBtn" type="button">Check</button>
-            <button class="mini-btn" id="warmCacheBtn" type="button">Warm</button>
-          </div>
-          <div class="cookie-status" id="probeResult" style="color: var(--muted);">
-            Check if a title/episode is cached or pre-warm it into Cloudflare edge cache.
-          </div>
-          <div class="manifest-box" id="activityLog" style="color: var(--ink);">
-            No recent cache activity recorded in this Worker instance yet.
-          </div>
+        <div class="cached-list" id="cachedList">
+          <div class="cached-id">Loading cached items...</div>
         </div>
       </section>
-
-      <section class="tile full">
-        <div class="tile-head">
-          <span>Addon Manifest URL</span>
-          <span class="badge-chip" id="stateBadge">LOCKED</span>
-        </div>
-        <div class="manifest-box" id="manifestBox">
-          Paste your FebBox ui cookie above to generate your CachedBox manifest URL.
-        </div>
-        <div class="btn-row">
-          <a class="cta primary disabled" id="installBtn" href="#">Install in Stremio</a>
-          <button class="cta secondary disabled" id="copyBtn" type="button">Copy Manifest URL</button>
-        </div>
-      </section>
-    </div>
+    </main>
   </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav" aria-label="Primary Sections">
+    <button class="nav-btn active" data-page="page-config" type="button">Config</button>
+    <button class="nav-btn" data-page="page-search" type="button">Search</button>
+    <button class="nav-btn" data-page="page-cached" type="button">Cached</button>
+  </nav>
 
   <script>
     const $ = (id) => document.getElementById(id);
     let selectedFmt = "pawplay";
-    let rafPending = false;
+    let cachedItemsState = [];
 
+    // Bottom navigation switching
+    document.querySelector(".bottom-nav").addEventListener("click", (e) => {
+      const btn = e.target.closest(".nav-btn");
+      if (!btn) return;
+      const targetPage = btn.dataset.page;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === targetPage));
+      $("headerSub").textContent =
+        targetPage === "page-config"
+          ? "Cinemeta Edge • Config"
+          : targetPage === "page-search"
+          ? "Cinemeta Edge • Title Search"
+          : "Cinemeta Edge • Cached Queue";
+      if (targetPage === "page-cached") {
+        loadCachedItems();
+      }
+    });
+
+    // Theme toggle
     $("themeBtn").addEventListener("click", () => {
       const root = document.documentElement;
       const isDark = root.dataset.theme === "dark";
       root.dataset.theme = isDark ? "light" : "dark";
-      $("themeLabel").textContent = isDark ? "Light Deck" : "Dark Deck";
+      $("themeLabel").textContent = isDark ? "Light" : "Dark";
     });
 
+    // Show / Hide cookie
     $("toggleVisBtn").addEventListener("click", () => {
       const inp = $("uiCookie");
       const hidden = inp.type === "password";
@@ -688,14 +772,17 @@
       $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
+    // Formatter buttons
     $("fmtGrid").addEventListener("click", (e) => {
       const btn = e.target.closest(".fmt-btn");
       if (!btn) return;
       selectedFmt = btn.dataset.fmt;
-      document.querySelectorAll(".fmt-btn").forEach((el) => {
-        el.classList.toggle("active", el === btn);
-      });
-      scheduleUpdate();
+      document.querySelectorAll(".fmt-btn").forEach((el) => el.classList.toggle("active", el === btn));
+      updateAll();
+    });
+
+    $("searchType").addEventListener("change", () => {
+      $("episodeInputs").style.display = $("searchType").value === "series" ? "flex" : "none";
     });
 
     function toBase64Url(str) {
@@ -708,23 +795,22 @@
     function updatePreview(label) {
       const sourceTag = label ? `ShowBox (${label})` : "ShowBox";
       const upperLabel = label ? label.toUpperCase() : "SHOWBOX";
-      const file = "Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.HDR10.DDP5.1.HEVC.mkv";
+      const file = "How.I.Met.Your.Mother.S01E06.720p.WEB-DL.mkv";
 
       let name = "";
       let title = "";
-
       if (selectedFmt === "nexus") {
-        name = `🖥️ 1080P ⚡ ${upperLabel}`;
-        title = `🚀 INSTANT ✅ FEBBOX\n🎬 🍿 WEB-DL • HEVC • HDR10\n🎛️ 🎶 EAC3 5.1\n📁 ${file}\n💾 3.84 GB 🔍 ${sourceTag}`;
+        name = `🖥️ 720P ⚡ ${upperLabel}`;
+        title = `🚀 INSTANT ✅ FEBBOX\n🎬 🍿 WEB-DL\n🎛️ 🎶 AAC\n📁 ${file}\n💾 280 MB 🔍 ${sourceTag}`;
       } else if (selectedFmt === "rb3") {
-        name = "SB ⚡ 1080p WEB-DL";
-        title = `📁 ${file}\n🎬 HDR10 • HEVC • MKV\n🔮 EAC3 5.1\n💾 3.84 GB\n🔍 ${sourceTag}`;
+        name = "SB ⚡ 720p WEB-DL";
+        title = `📁 ${file}\n🎬 MKV\n🔮 AAC\n💾 280 MB\n🔍 ${sourceTag}`;
       } else if (selectedFmt === "cinema") {
         name = `🎬 ${sourceTag}`;
-        title = `🎞️ 1080p · WEB-DL · HEVC · HDR10\n🔊 EAC3 · 5.1\n📦 3.84 GB  💿 MKV\n📄 ${file}`;
+        title = `🎞️ 720p · WEB-DL\n🔊 AAC\n📦 280 MB  💿 MKV\n📄 ${file}`;
       } else {
-        name = "🎬 ShowBox • 1080p";
-        title = `🍿 ${file}\n🎞️ 1080p • WEB-DL • HEVC • MKV\n🚀 Source: ${sourceTag}\n💾 3.84 GB`;
+        name = "🎬 ShowBox • 720p";
+        title = `🍿 ${file}\n🎞️ 720p • WEB-DL • MKV\n🚀 Source: ${sourceTag}\n💾 280 MB`;
       }
 
       $("prevName").textContent = name;
@@ -732,7 +818,6 @@
     }
 
     function updateAll() {
-      rafPending = false;
       const ttlMinutes = Number($("ttl").value);
       const maxCacheGB = Number($("maxCacheGB").value);
       const episodeOrgMaxGB = Math.min(Number($("episodeOrgMaxGB").value), maxCacheGB);
@@ -742,7 +827,6 @@
       $("ttlNum").textContent = ttlMinutes;
       $("capNum").textContent = maxCacheGB.toFixed(1);
       $("epOrgNum").textContent = episodeOrgMaxGB.toFixed(1);
-
       updatePreview(addonName);
 
       const statusEl = $("cookieStatus");
@@ -753,7 +837,7 @@
 
       if (!rawCookie) {
         statusEl.style.color = "var(--red)";
-        statusEl.textContent = "Cookie required — paste your FebBox ui cookie to generate.";
+        statusEl.textContent = "Cookie required — paste your FebBox ui cookie to unlock.";
         manifestBox.classList.remove("ready");
         manifestBox.textContent = "Paste your FebBox ui cookie above to generate your CachedBox manifest URL.";
         installBtn.classList.add("disabled");
@@ -763,11 +847,10 @@
         return;
       }
 
-      const isTokenLike = rawCookie.startsWith("eyJ") || /^\d{4,}$/.test(rawCookie) || rawCookie.length >= 6;
-      statusEl.style.color = isTokenLike ? "var(--green)" : "var(--cyan)";
+      statusEl.style.color = "var(--green)";
       statusEl.textContent = rawCookie.startsWith("eyJ")
-        ? "Encrypted eyJ cookie detected — will auto-decrypt on edge."
-        : "UI cookie loaded — ready for Stremio & Nuvio.";
+        ? "Encrypted eyJ cookie detected — auto-decrypts on edge."
+        : "UI cookie ready.";
 
       const configObj = {
         uiCookie: rawCookie,
@@ -780,8 +863,7 @@
 
       const encoded = toBase64Url(JSON.stringify(configObj));
       const cleanPath = window.location.pathname.replace(/\/configure\/?$/, "").replace(/\/+$/, "");
-      const baseOrigin = `${window.location.origin}${cleanPath}`;
-      const manifestUrl = `${baseOrigin}/${encoded}/manifest.json`;
+      const manifestUrl = `${window.location.origin}${cleanPath}/${encoded}/manifest.json`;
 
       manifestBox.classList.add("ready");
       manifestBox.textContent = manifestUrl;
@@ -791,89 +873,144 @@
       badge.textContent = "READY";
     }
 
-    function scheduleUpdate() {
-      if (rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(updateAll);
-    }
-
-    function getConfigBaseUrl() {
-      const manifestText = $("manifestBox").textContent.trim();
-      if (manifestText.startsWith("http")) {
-        return manifestText.replace(/\/manifest\.json$/, "");
-      }
-      const cleanPath = window.location.pathname
-        .replace(/\/configure\/?$/, "")
-        .replace(/\/+$/, "");
+    function getConfigBase() {
+      const text = $("manifestBox").textContent.trim();
+      if (text.startsWith("http")) return text.replace(/\/manifest\.json$/, "");
+      const cleanPath = window.location.pathname.replace(/\/configure\/?$/, "").replace(/\/+$/, "");
       return `${window.location.origin}${cleanPath}/default`;
     }
 
-    async function refreshMonitor(withProbe = false) {
-      const baseUrl = getConfigBaseUrl();
-      const params = new URLSearchParams();
-      if (withProbe) {
-        const pType = $("probeType").value;
-        const pId = $("probeId").value.trim();
-        if (pId) {
-          params.set("type", pType);
-          params.set("id", pId);
-        }
+    async function runTitleSearch() {
+      const q = $("searchQuery").value.trim();
+      const type = $("searchType").value;
+      const year = $("searchYear").value.trim();
+      if (!q) return;
+
+      $("searchResults").innerHTML = `<div class="poster-sub">Searching TMDB by title...</div>`;
+      const params = new URLSearchParams({ q, type });
+      if (year) params.set("year", year);
+
+      const res = await fetch(`${getConfigBase()}/search-title?${params.toString()}`);
+      const data = await res.json();
+      const list = Array.isArray(data.results) ? data.results : [];
+      $("searchCount").textContent = String(list.length);
+
+      if (list.length === 0) {
+        $("searchResults").innerHTML = `<div class="poster-sub">No matching titles found.</div>`;
+        return;
       }
-      const qs = params.toString() ? `?${params.toString()}` : "";
-      $("monitorBadge").textContent = "CHECKING";
+
+      const sNum = $("searchSeason").value.trim();
+      const eNum = $("searchEpisode").value.trim();
+
+      $("searchResults").innerHTML = list
+        .map((item) => {
+          const idParam =
+            type === "series" && sNum && eNum
+              ? `tmdb:${item.tmdbId}:${sNum}:${eNum}`
+              : `tmdb:${item.tmdbId}`;
+          return `
+            <div class="poster-card">
+              ${
+                item.poster
+                  ? `<img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" />`
+                  : `<div class="poster-img"></div>`
+              }
+              <div class="poster-meta">
+                <div class="poster-title">${item.title}</div>
+                <div class="poster-sub">${item.year || "—"} ${item.rating ? `• ★ ${item.rating}` : ""}</div>
+                <button
+                  type="button"
+                  class="mini-btn"
+                  data-cache-type="${type}"
+                  data-cache-id="${idParam}"
+                  data-cache-title="${encodeURIComponent(item.title)}"
+                  data-cache-year="${item.year || ""}"
+                >Cache Now</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    $("searchBtn").addEventListener("click", runTitleSearch);
+    $("searchQuery").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runTitleSearch();
+    });
+
+    $("searchResults").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-cache-id]");
+      if (!btn) return;
+      btn.textContent = "Caching...";
+      const cType = btn.dataset.cacheType;
+      const cId = btn.dataset.cacheId;
+      const cTitle = btn.dataset.cacheTitle;
+      const cYear = btn.dataset.cacheYear;
+      const qs = new URLSearchParams({ title: decodeURIComponent(cTitle) });
+      if (cYear) qs.set("year", cYear);
+
+      const res = await fetch(
+        `${getConfigBase()}/warm/${encodeURIComponent(cType)}/${encodeURIComponent(cId)}?${qs.toString()}`
+      );
+      const data = await res.json();
+      btn.textContent = data.cachedCount > 0 ? `Cached (${data.cachedCount})` : "No Links";
+    });
+
+    function formatRemaining(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      return `${mins}m ${String(rem).padStart(2, "0")}s left`;
+    }
+
+    function renderCachedList() {
+      const now = Date.now();
+      const live = cachedItemsState
+        .map((item) => ({
+          ...item,
+          remainingSec: Math.max(0, Math.floor((item.expiresAt - now) / 1000)),
+        }))
+        .filter((item) => item.remainingSec > 0);
+
+      $("cachedCount").textContent = `${live.length} ITEM${live.length === 1 ? "" : "S"}`;
+
+      if (live.length === 0) {
+        $("cachedList").innerHTML = `<div class="cached-id">No active cached items right now. Open a title or cache one from Search.</div>`;
+        return;
+      }
+
+      $("cachedList").innerHTML = live
+        .map((item) => {
+          const epTag =
+            item.mediaType === "series" && item.season && item.episode
+              ? ` S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
+              : "";
+          return `
+            <div class="cached-row">
+              <div>
+                <div class="cached-title">${item.title}${epTag} ${item.year ? `(${item.year})` : ""}</div>
+                <div class="cached-id">${item.mediaType.toUpperCase()} • ${item.streamCount} cached link(s)</div>
+              </div>
+              <div class="ttl-pill">${formatRemaining(item.remainingSec)}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadCachedItems() {
       try {
-        const res = await fetch(`${baseUrl}/cache-status${qs}`);
+        const res = await fetch(`${getConfigBase()}/cache-status`);
         const data = await res.json();
-
-        if (data.probeStatus) {
-          $("probeResult").style.color = data.probeStatus.cached
-            ? "var(--green)"
-            : "var(--red)";
-          $("probeResult").textContent = data.probeStatus.cached
-            ? `CACHED (${data.probeStatus.streamCount} link(s) ready in edge cache)`
-            : "NOT CACHED yet — hit Warm or open once in Stremio/Nuvio to cache.";
-        }
-
-        if (Array.isArray(data.activity) && data.activity.length > 0) {
-          $("activityLog").textContent = data.activity
-            .slice(0, 8)
-            .map(
-              (a) =>
-                `[${a.status}] ${a.mediaType}:${a.id} → ${a.cachedCount ?? 0} cached (${a.time.slice(11, 19)} UTC)`
-            )
-            .join("\n");
-        }
-        $("monitorBadge").textContent = "LIVE";
+        cachedItemsState = Array.isArray(data.items) ? data.items : [];
+        renderCachedList();
       } catch {
-        $("monitorBadge").textContent = "OFFLINE";
+        $("cachedList").innerHTML = `<div class="cached-id">Unable to load cached list.</div>`;
       }
     }
 
-    $("checkCacheBtn").addEventListener("click", () => refreshMonitor(true));
-
-    $("warmCacheBtn").addEventListener("click", async () => {
-      const pType = $("probeType").value;
-      const pId = $("probeId").value.trim();
-      if (!pId) return;
-      const baseUrl = getConfigBaseUrl();
-      $("monitorBadge").textContent = "WARMING";
-      $("probeResult").style.color = "var(--cyan)";
-      $("probeResult").textContent = `Fetching & filtering ${pType} ${pId}...`;
-      try {
-        const res = await fetch(`${baseUrl}/warm/${encodeURIComponent(pType)}/${encodeURIComponent(pId)}`);
-        const data = await res.json();
-        await refreshMonitor(true);
-        $("probeResult").textContent =
-          data.cachedCount > 0
-            ? `Cached ${data.cachedCount} stream(s) (from ${data.rawCount} raw).`
-            : "No qualifying streams found to cache for this title.";
-      } catch {
-        $("monitorBadge").textContent = "ERROR";
-      }
-    });
-
     ["ttl", "maxCacheGB", "episodeOrgMaxGB", "uiCookie", "addonName"].forEach((id) => {
-      $(id).addEventListener("input", scheduleUpdate, { passive: true });
+      $(id).addEventListener("input", updateAll, { passive: true });
     });
 
     $("copyBtn").addEventListener("click", async () => {
@@ -885,8 +1022,9 @@
     });
 
     updateAll();
-    setInterval(() => refreshMonitor(false), 15000);
-    refreshMonitor(false);
+    loadCachedItems();
+    setInterval(renderCachedList, 1000);
+    setInterval(loadCachedItems, 15000);
   </script>
 </body>
 </html>
