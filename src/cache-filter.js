@@ -20,25 +20,31 @@ export function parseSizeGB(stream) {
   return null;
 }
 
-export function getQualityLabel(stream) {
-  const hay = [
-    stream?.quality,
-    stream?.name,
-    stream?.title,
-    stream?.url,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toUpperCase();
+function matchResolutionTag(text) {
+  const upper = String(text || "").toUpperCase();
+  if (!upper) return null;
+  if (/(?<![A-Z0-9])(ORG|ORIGINAL)(?![A-Z0-9])/.test(upper)) return "ORG";
+  if (/(?<![A-Z0-9])(4K|2160P?|UHD)(?![A-Z0-9])/.test(upper)) return "4K";
+  if (/(?<![A-Z0-9])(1440P?|2K|QHD)(?![A-Z0-9])/.test(upper)) return "1440P";
+  if (/(?<![0-9])1080P?(?![0-9])|(?<![A-Z0-9])FHD(?![A-Z0-9])/.test(upper)) {
+    return "1080P";
+  }
+  if (/(?<![0-9])720P?(?![0-9])|(?<![A-Z0-9])HD(?![A-Z0-9])/.test(upper)) {
+    return "720P";
+  }
+  if (/(?<![0-9])480P?(?![0-9])|(?<![A-Z0-9])SD(?![A-Z0-9])/.test(upper)) {
+    return "480P";
+  }
+  if (/(?<![0-9])360P?(?![0-9])/.test(upper)) return "360P";
+  return null;
+}
 
-  if (/\b(ORG|ORIGINAL)\b/.test(hay)) return "ORG";
-  if (/\b(4K|2160P|UHD)\b/.test(hay)) return "4K";
-  if (/\b(1440P|2K|QHD)\b/.test(hay)) return "1440P";
-  if (/\b(1080P|FHD)\b/.test(hay)) return "1080P";
-  if (/\b(720P|HD)\b/.test(hay)) return "720P";
-  if (/\b480P\b/.test(hay)) return "480P";
-  if (/\b360P\b/.test(hay)) return "360P";
-  return "OTHER";
+export function getQualityLabel(stream) {
+  const primary = matchResolutionTag(`${stream?.quality || ""} ${stream?.name || ""}`);
+  if (primary) return primary;
+
+  const secondary = matchResolutionTag(`${stream?.title || ""} ${stream?.url || ""}`);
+  return secondary || "OTHER";
 }
 
 function isHlsStream(stream) {
@@ -91,22 +97,20 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
 
     const bySizeAsc = (a, b) => (parseSizeGB(a) ?? 999) - (parseSizeGB(b) ?? 999);
 
-    const hls1080 = valid.find(
-      (s) => getQualityLabel(s) === "1080P" && isHlsStream(s) && withinCap(s, maxCapGB)
-    );
-    const p1080 =
-      hls1080 ||
-      valid
-        .filter((s) => getQualityLabel(s) === "1080P" && withinCap(s, maxCapGB))
-        .sort(bySizeAsc)[0];
-
-    const hls720 = valid.find(
-      (s) => getQualityLabel(s) === "720P" && isHlsStream(s) && withinCap(s, maxCapGB)
-    );
     const p720 =
-      hls720 ||
+      valid.find(
+        (s) => getQualityLabel(s) === "720P" && isHlsStream(s) && withinCap(s, maxCapGB)
+      ) ||
       valid
         .filter((s) => getQualityLabel(s) === "720P" && withinCap(s, maxCapGB))
+        .sort(bySizeAsc)[0];
+
+    const p1080 =
+      valid.find(
+        (s) => getQualityLabel(s) === "1080P" && isHlsStream(s) && withinCap(s, maxCapGB)
+      ) ||
+      valid
+        .filter((s) => getQualityLabel(s) === "1080P" && withinCap(s, maxCapGB))
         .sort(bySizeAsc)[0];
 
     const size1080 = p1080 ? parseSizeGB(p1080) : null;
@@ -125,12 +129,10 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
             .sort(bySizeAsc)[0]
         : null;
 
-    // 1. If ORG <= 1080p size (and within cap), cache ONLY that ORG link
     if (qualifyingOrg) {
       return [qualifyingOrg];
     }
 
-    // 2. Otherwise drop ORG and 360p; cache 720p and 1080p
     const picks = [];
     if (p720) picks.push(p720);
     if (p1080 && !picks.some((x) => x.url === p1080.url)) picks.push(p1080);
@@ -165,7 +167,11 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
   };
 
   const compactOrgOrRji = eligible
-    .filter((s) => /\b(ORG|ORIGINAL|RJI)\b/i.test(`${s.title || ""} ${s.name || ""}`))
+    .filter((s) =>
+      /\b(ORG|ORIGINAL|RJI)\b/i.test(
+        `${s.quality || ""} ${s.name || ""} ${s.title || ""}`
+      )
+    )
     .sort((a, b) => (parseSizeGB(a) ?? 999) - (parseSizeGB(b) ?? 999))[0];
   addUnique(compactOrgOrRji);
 
