@@ -2,173 +2,793 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CachedBox — Config</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CachedBox — Studio Config</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #111111;
-      --surface: #1b1b1d;
-      --surface-alt: #f4f4f2;
+      --bg: #0c0c0e;
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --card: #161619;
+      --card-elevated: #1e1e23;
+      --card-contrast: #f4f4f1;
       --ink: #f5f5f3;
-      --ink-inverse: #111111;
-      --muted: #9a9a9e;
+      --ink-contrast: #111113;
+      --muted: #8e8e95;
       --cyan: #19a7ff;
+      --cyan-glow: rgba(25, 167, 255, 0.28);
       --red: #ff2a1f;
-      --radius: 22px;
+      --green: #22c55e;
       --border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      --radius: 24px;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+
     html[data-theme="light"] {
-      --bg: #e8e8e6;
-      --surface: #f4f4f2;
-      --surface-alt: #18181a;
-      --ink: #111111;
-      --ink-inverse: #f5f5f3;
-      --muted: #555559;
-      --border: rgba(17, 17, 17, 0.1);
+      --bg: #e7e7e4;
+      --grid-line: rgba(0, 0, 0, 0.045);
+      --card: #f6f6f3;
+      --card-elevated: #ffffff;
+      --card-contrast: #141416;
+      --ink: #111113;
+      --ink-contrast: #f5f5f3;
+      --muted: #5d5d64;
+      --border: rgba(0, 0, 0, 0.09);
+      --shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 28px 28px;
       color: var(--ink);
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      padding: 20px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 18px 14px 48px;
       min-height: 100vh;
-      transition: background 0.2s, color 0.2s;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
-    .top {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 14px 18px;
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
-    .brand-title { font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: ui-monospace, monospace; }
-    .theme-btn {
-      border: 1px solid var(--border); background: transparent; color: var(--ink);
-      padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 0.78rem;
-      cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em;
+
+    /* Header Bento Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .card.light-tile { background: var(--surface-alt); color: var(--ink-inverse); }
-    .label-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
-    .dot-red { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
-    .big-num { font-size: 2.4rem; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
-    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
-    input[type="password"], input[type="text"] {
-      width: 100%; padding: 11px 14px; border-radius: 14px;
-      border: 1px solid var(--border); background: rgba(128,128,128,0.12);
-      color: inherit; font-family: ui-monospace, monospace; font-size: 0.88rem;
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 4px 14px rgba(25, 167, 255, 0.25);
     }
-    .bar-track { height: 10px; border-radius: 999px; background: rgba(128,128,128,0.22); overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--cyan); border-radius: 999px; transition: width 0.15s; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .btn {
-      flex: 1; min-width: 150px; padding: 13px 16px; border-radius: 16px; border: none;
-      font-weight: 800; font-size: 0.85rem; cursor: pointer; text-align: center; text-decoration: none;
+
+    .brand-name {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 900;
+      font-size: 1.65rem;
+      letter-spacing: -0.01em;
+      line-height: 1;
     }
-    .btn-cyan { background: var(--cyan); color: #081018; }
-    .btn-ghost { background: rgba(128,128,128,0.16); color: var(--ink); }
-    .url-box { font-family: ui-monospace, monospace; font-size: 0.75rem; word-break: break-all; color: var(--muted); }
+
+    .brand-name span {
+      color: var(--cyan);
+    }
+
+    .brand-meta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .theme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--card-elevated);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .theme-pill:active {
+      transform: scale(0.94);
+    }
+
+    .orb {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red);
+    }
+
+    /* Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 620px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.22s var(--spring), border-color 0.2s ease;
+    }
+
+    .tile.full {
+      grid-column: 1 / -1;
+    }
+
+    .tile.contrast {
+      background: var(--card-contrast);
+      color: var(--ink-contrast);
+      border-color: transparent;
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.72;
+    }
+
+    .badge-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(25, 167, 255, 0.16);
+      color: var(--cyan);
+      font-size: 0.66rem;
+      opacity: 1;
+    }
+
+    .tile.contrast .badge-chip {
+      background: rgba(25, 167, 255, 0.2);
+      color: var(--cyan);
+    }
+
+    .hero-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .hero-metric .num {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 900;
+      font-size: 3.1rem;
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-metric .unit {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 1.45rem;
+      color: var(--muted);
+    }
+
+    /* Smooth Custom Range Sliders */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(128, 128, 138, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+      transition: transform 0.18s var(--spring);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+      cursor: grabbing;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+    }
+
+    .ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    /* Inputs & Cookie Row */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(128, 128, 138, 0.28);
+      background: rgba(128, 128, 138, 0.12);
+      color: inherit;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px var(--cyan-glow);
+    }
+
+    .mini-btn {
+      flex-shrink: 0;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(128, 128, 138, 0.3);
+      background: rgba(128, 128, 138, 0.18);
+      color: inherit;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), background 0.15s ease;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.94);
+    }
+
+    .cookie-status {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 18px;
+    }
+
+    /* Formatter Selector Pills */
+    .fmt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .fmt-btn {
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .fmt-btn:active {
+      transform: scale(0.96);
+    }
+
+    .fmt-btn.active {
+      border-color: var(--cyan);
+      background: rgba(25, 167, 255, 0.13);
+      box-shadow: 0 0 0 1px var(--cyan);
+    }
+
+    .fmt-title {
+      font-weight: 800;
+      font-size: 0.84rem;
+      display: block;
+    }
+
+    .fmt-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Live Stream Preview Box */
+    .preview-card {
+      background: #0d0d10;
+      color: #f4f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .preview-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #ffffff;
+    }
+
+    .preview-body {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: #c8c8d0;
+      white-space: pre-line;
+    }
+
+    /* Action Footer Card */
+    .manifest-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(128, 128, 138, 0.12);
+      border: 1px dashed rgba(128, 128, 138, 0.35);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      word-break: break-all;
+      color: var(--muted);
+    }
+
+    .manifest-box.ready {
+      color: var(--cyan);
+      border-style: solid;
+      border-color: rgba(25, 167, 255, 0.35);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    .cta:active:not(.disabled) {
+      transform: scale(0.96);
+    }
+
+    .cta.primary {
+      background: var(--cyan);
+      color: #061019;
+      box-shadow: 0 8px 22px var(--cyan-glow);
+    }
+
+    .cta.secondary {
+      background: var(--card-elevated);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .cta.disabled {
+      opacity: 0.42;
+      pointer-events: none;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
       <div class="brand">
-        <img src="https://raw.githubusercontent.com/theworldiwouldcreate/CachedBox/main/logo.png" alt="CachedBox" />
+        <img
+          class="brand-logo"
+          src="https://raw.githubusercontent.com/theworldiwouldcreate/CachedBox/main/logo.png"
+          alt="CachedBox"
+        />
         <div>
-          <div class="brand-title">CachedBox</div>
-          <div class="brand-sub">Edge Cache • Showbox</div>
+          <div class="brand-name">Cached<span>Box</span></div>
+          <div class="brand-meta">Edge Cache • ShowBox Engine</div>
         </div>
       </div>
-      <button class="theme-btn" id="themeToggle" type="button">Light / Dark</button>
-    </div>
+      <button class="theme-pill" id="themeBtn" type="button">
+        <span class="orb"></span>
+        <span id="themeLabel">Dark Deck</span>
+      </button>
+    </header>
 
-    <div class="grid">
-      <div class="card">
-        <div class="label-row"><span>Cache Window (TTL)</span><span class="dot-red"></span></div>
-        <div class="big-num"><span id="ttlVal">20</span> MIN</div>
-        <input id="ttl" type="range" min="10" max="60" step="5" value="20" />
-      </div>
+    <div class="bento-grid">
+      <!-- FebBox UI Cookie (High-Contrast Card) -->
+      <section class="tile contrast full">
+        <div class="tile-head">
+          <span>FebBox UI Cookie (Required)</span>
+          <span class="badge-chip">10 GB Quota Safe</span>
+        </div>
+        <div class="field-group">
+          <div class="input-row">
+            <input
+              id="uiCookie"
+              class="text-input"
+              type="password"
+              placeholder="Paste FebBox ui cookie (eyJ... or uid)..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button class="mini-btn" id="toggleVisBtn" type="button">Show</button>
+          </div>
+          <div class="cookie-status" id="cookieStatus">
+            <span>Enter your FebBox ui cookie to unlock your addon manifest.</span>
+          </div>
+        </div>
+      </section>
 
-      <div class="card light-tile">
-        <div class="label-row"><span>FebBox UI Cookie</span><span>10GB CAP</span></div>
-        <input id="uiCookie" type="password" placeholder="Paste ui cookie..." />
-        <button class="theme-btn" id="revealBtn" type="button" style="align-self:flex-start;">Show / Hide</button>
-      </div>
+      <!-- Cache Window TTL -->
+      <section class="tile">
+        <div class="tile-head">
+          <span>Cache Window (TTL)</span>
+          <span class="badge-chip">Edge PoP</span>
+        </div>
+        <div class="hero-metric">
+          <span class="num" id="ttlNum">20</span>
+          <span class="unit">MIN</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="ttl" type="range" min="10" max="60" step="5" value="20" />
+          <div class="ticks"><span>10m</span><span>20m</span><span>40m</span><span>60m</span></div>
+        </div>
+      </section>
 
-      <div class="card">
-        <div class="label-row"><span>Max Cached Link Size</span><span>MAX 10 GB</span></div>
-        <div class="big-num"><span id="capVal">5.0</span> GB</div>
-        <div class="bar-track"><div class="bar-fill" id="capBar" style="width:50%"></div></div>
-        <input id="maxCacheGB" type="range" min="1" max="10" step="0.5" value="5" />
-      </div>
+      <!-- Max Cached Link Size -->
+      <section class="tile">
+        <div class="tile-head">
+          <span>Movie Cache Ceiling</span>
+          <span class="badge-chip">Hard Max 10 GB</span>
+        </div>
+        <div class="hero-metric">
+          <span class="num" id="capNum">5.0</span>
+          <span class="unit">GB</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="maxCacheGB" type="range" min="1" max="10" step="0.5" value="5" />
+          <div class="ticks"><span>1 GB</span><span>5 GB</span><span>10 GB</span></div>
+        </div>
+      </section>
 
-      <div class="card">
-        <div class="label-row"><span>Episode ORG Ceiling</span><span>≤ 1080P HLS</span></div>
-        <div class="big-num"><span id="epOrgVal">3.0</span> GB</div>
-        <input id="episodeOrgMaxGB" type="range" min="0.5" max="8" step="0.5" value="3" />
-      </div>
-    </div>
+      <!-- Episode ORG Ceiling -->
+      <section class="tile">
+        <div class="tile-head">
+          <span>Episode ORG Ceiling</span>
+          <span class="badge-chip">≤ 1080p HLS</span>
+        </div>
+        <div class="hero-metric">
+          <span class="num" id="epOrgNum">3.0</span>
+          <span class="unit">GB</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="episodeOrgMaxGB" type="range" min="0.5" max="8" step="0.5" value="3" />
+          <div class="ticks"><span>0.5 GB</span><span>3 GB</span><span>8 GB</span></div>
+        </div>
+      </section>
 
-    <div class="card">
-      <div class="label-row"><span>Manifest URL</span><span id="statusMsg">READY</span></div>
-      <div class="url-box" id="manifestUrl"></div>
-      <div class="actions">
-        <a class="btn btn-cyan" id="installLink" href="#">Install in Stremio</a>
-        <button class="btn btn-ghost" id="copyBtn" type="button">Copy Manifest URL</button>
-      </div>
+      <!-- Optional Addon Label -->
+      <section class="tile">
+        <div class="tile-head">
+          <span>Addon Label (Optional)</span>
+          <span class="badge-chip">Multi-Profile</span>
+        </div>
+        <div class="field-group">
+          <input
+            id="addonName"
+            class="text-input"
+            type="text"
+            placeholder="e.g. RUVI or TV"
+            autocomplete="off"
+          />
+          <div class="cookie-status" style="color: var(--muted);">
+            Shown in manifest title & stream source badge.
+          </div>
+        </div>
+      </section>
+
+      <!-- Stream Card Formatter + Live Preview -->
+      <section class="tile full">
+        <div class="tile-head">
+          <span>Stream Card Formatter</span>
+          <span class="badge-chip">Live Preview</span>
+        </div>
+        <div class="fmt-grid" id="fmtGrid">
+          <button type="button" class="fmt-btn active" data-fmt="pawplay">
+            <span class="fmt-title">PawPlay OTT</span>
+            <span class="fmt-sub">Clean badges & file size</span>
+          </button>
+          <button type="button" class="fmt-btn" data-fmt="nexus">
+            <span class="fmt-title">Core Nexus</span>
+            <span class="fmt-sub">Bold header & instant tags</span>
+          </button>
+          <button type="button" class="fmt-btn" data-fmt="rb3">
+            <span class="fmt-title">RB3 Clean V4</span>
+            <span class="fmt-sub">Minimalist spec lines</span>
+          </button>
+          <button type="button" class="fmt-btn" data-fmt="cinema">
+            <span class="fmt-title">Cinema Card</span>
+            <span class="fmt-sub">Visual, audio & file meta</span>
+          </button>
+        </div>
+        <div class="preview-card">
+          <div class="preview-name" id="prevName"></div>
+          <div class="preview-body" id="prevTitle"></div>
+        </div>
+      </section>
+
+      <!-- Manifest Output & Install -->
+      <section class="tile full">
+        <div class="tile-head">
+          <span>Addon Manifest URL</span>
+          <span class="badge-chip" id="stateBadge">LOCKED</span>
+        </div>
+        <div class="manifest-box" id="manifestBox">
+          Paste your FebBox ui cookie above to generate your CachedBox manifest URL.
+        </div>
+        <div class="btn-row">
+          <a class="cta primary disabled" id="installBtn" href="#">Install in Stremio</a>
+          <button class="cta secondary disabled" id="copyBtn" type="button">Copy Manifest URL</button>
+        </div>
+      </section>
     </div>
   </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const themeToggle = $("themeToggle");
-    themeToggle.addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
+    let selectedFmt = "pawplay";
+    let rafPending = false;
+
+    // Theme toggle
+    $("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      const isDark = root.dataset.theme === "dark";
+      root.dataset.theme = isDark ? "light" : "dark";
+      $("themeLabel").textContent = isDark ? "Light Deck" : "Dark Deck";
     });
 
-    $("revealBtn").addEventListener("click", () => {
+    // Show / Hide cookie
+    $("toggleVisBtn").addEventListener("click", () => {
       const inp = $("uiCookie");
-      inp.type = inp.type === "password" ? "text" : "password";
+      const hidden = inp.type === "password";
+      inp.type = hidden ? "text" : "password";
+      $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
-    function updateManifest() {
-      const ttlMinutes = Number($("ttl").value);
-      const maxCacheGB = Number($("maxCacheGB").value);
-      const episodeOrgMaxGB = Number($("episodeOrgMaxGB").value);
-      const uiCookie = $("uiCookie").value.trim();
+    // Formatter pills
+    $("fmtGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".fmt-btn");
+      if (!btn) return;
+      selectedFmt = btn.dataset.fmt;
+      document.querySelectorAll(".fmt-btn").forEach((el) => {
+        el.classList.toggle("active", el === btn);
+      });
+      scheduleUpdate();
+    });
 
-      $("ttlVal").textContent = ttlMinutes;
-      $("capVal").textContent = maxCacheGB.toFixed(1);
-      $("epOrgVal").textContent = episodeOrgMaxGB.toFixed(1);
-      $("capBar").style.width = `${(maxCacheGB / 10) * 100}%`;
-
-      const payload = btoa(JSON.stringify({ ttlMinutes, maxCacheGB, episodeOrgMaxGB, uiCookie }));
-      const base = window.location.origin + window.location.pathname.replace(/\/configure\/?$/, "");
-      const manifestUrl = `${base}/${encodeURIComponent(payload)}/manifest.json`;
-      $("manifestUrl").textContent = manifestUrl;
-      $("installLink").href = manifestUrl.replace(/^https?:\/\//, "stremio://");
+    function toBase64Url(str) {
+      return btoa(unescape(encodeURIComponent(str)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
     }
 
-    ["ttl", "maxCacheGB", "episodeOrgMaxGB", "uiCookie"].forEach((id) => {
-      $(id).addEventListener("input", updateManifest);
+    function updatePreview(label) {
+      const sourceTag = label ? `ShowBox (${label})` : "ShowBox";
+      const upperLabel = label ? label.toUpperCase() : "SHOWBOX";
+      const file = "Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.HDR10.DDP5.1.HEVC.mkv";
+
+      let name = "";
+      let title = "";
+
+      if (selectedFmt === "nexus") {
+        name = `🖥️ 1080P ⚡ ${upperLabel}`;
+        title = `🚀 INSTANT ✅ FEBBOX\n🎬 🍿 WEB-DL • HEVC • HDR10\n🎛️ 🎶 EAC3 5.1\n📁 ${file}\n💾 3.84 GB 🔍 ${sourceTag}`;
+      } else if (selectedFmt === "rb3") {
+        name = "SB ⚡ 1080p WEB-DL";
+        title = `📁 ${file}\n🎬 HDR10 • HEVC • MKV\n🔮 EAC3 5.1\n💾 3.84 GB\n🔍 ${sourceTag}`;
+      } else if (selectedFmt === "cinema") {
+        name = `🎬 ${sourceTag}`;
+        title = `🎞️ 1080p · WEB-DL · HEVC · HDR10\n🔊 EAC3 · 5.1\n📦 3.84 GB  💿 MKV\n📄 ${file}`;
+      } else {
+        name = "🎬 ShowBox • 1080p";
+        title = `🍿 ${file}\n🎞️ 1080p • WEB-DL • HEVC • MKV\n🚀 Source: ${sourceTag}\n💾 3.84 GB`;
+      }
+
+      $("prevName").textContent = name;
+      $("prevTitle").textContent = title;
+    }
+
+    function updateAll() {
+      rafPending = false;
+      const ttlMinutes = Number($("ttl").value);
+      const maxCacheGB = Number($("maxCacheGB").value);
+      const episodeOrgMaxGB = Math.min(Number($("episodeOrgMaxGB").value), maxCacheGB);
+      const rawCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
+      const addonName = $("addonName").value.trim();
+
+      $("ttlNum").textContent = ttlMinutes;
+      $("capNum").textContent = maxCacheGB.toFixed(1);
+      $("epOrgNum").textContent = episodeOrgMaxGB.toFixed(1);
+
+      updatePreview(addonName);
+
+      const statusEl = $("cookieStatus");
+      const manifestBox = $("manifestBox");
+      const installBtn = $("installBtn");
+      const copyBtn = $("copyBtn");
+      const badge = $("stateBadge");
+
+      if (!rawCookie) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = "Cookie required — paste your FebBox ui cookie to generate.";
+        manifestBox.classList.remove("ready");
+        manifestBox.textContent = "Paste your FebBox ui cookie above to generate your CachedBox manifest URL.";
+        installBtn.classList.add("disabled");
+        installBtn.href = "#";
+        copyBtn.classList.add("disabled");
+        badge.textContent = "LOCKED";
+        return;
+      }
+
+      const isTokenLike = rawCookie.startsWith("eyJ") || /^\d{4,}$/.test(rawCookie) || rawCookie.length >= 6;
+      statusEl.style.color = isTokenLike ? "var(--green)" : "var(--cyan)";
+      statusEl.textContent = rawCookie.startsWith("eyJ")
+        ? "Encrypted eyJ cookie detected — will auto-decrypt on edge."
+        : "UI cookie loaded — ready for Stremio & Nuvio.";
+
+      const configObj = {
+        uiCookie: rawCookie,
+        ttlMinutes,
+        maxCacheGB,
+        episodeOrgMaxGB,
+        formatter: selectedFmt,
+        ...(addonName ? { addonName } : {}),
+      };
+
+      const encoded = toBase64Url(JSON.stringify(configObj));
+      const cleanPath = window.location.pathname.replace(/\/configure\/?$/, "").replace(/\/+$/, "");
+      const baseOrigin = `${window.location.origin}${cleanPath}`;
+      const manifestUrl = `${baseOrigin}/${encoded}/manifest.json`;
+
+      manifestBox.classList.add("ready");
+      manifestBox.textContent = manifestUrl;
+      installBtn.classList.remove("disabled");
+      installBtn.href = manifestUrl.replace(/^https?:\/\//, "stremio://");
+      copyBtn.classList.remove("disabled");
+      badge.textContent = "READY";
+    }
+
+    function scheduleUpdate() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(updateAll);
+    }
+
+    ["ttl", "maxCacheGB", "episodeOrgMaxGB", "uiCookie", "addonName"].forEach((id) => {
+      $(id).addEventListener("input", scheduleUpdate, { passive: true });
     });
 
     $("copyBtn").addEventListener("click", async () => {
-      await navigator.clipboard.writeText($("manifestUrl").textContent);
-      $("statusMsg").textContent = "COPIED";
-      setTimeout(() => ($("statusMsg").textContent = "READY"), 1500);
+      const text = $("manifestBox").textContent;
+      if (!text.startsWith("http")) return;
+      await navigator.clipboard.writeText(text);
+      $("stateBadge").textContent = "COPIED";
+      setTimeout(() => ($("stateBadge").textContent = "READY"), 1500);
     });
 
-    updateManifest();
+    updateAll();
   </script>
 </body>
 </html>
