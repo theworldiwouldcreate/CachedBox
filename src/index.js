@@ -11,7 +11,7 @@ const LOGO_URL =
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -102,7 +102,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.6.0",
+    version: "1.7.0",
     name: displayName,
     description: `Cache-first ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -212,6 +212,64 @@ async function writeCanonicalCache(env, cHash, keyInfo, metaEntry, payloadObj, t
   }
 }
 
+async function evictSingleEntry(env, cHash, canonicalSlug) {
+  const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
+  localFallbackIndex.delete(`${cHash}:${canonicalSlug}`);
+
+  await caches.default.delete(keyInfo.request).catch(() => false);
+
+  if (env?.CACHE_INDEX && typeof env.CACHE_INDEX.delete === "function") {
+    try {
+      await env.CACHE_INDEX.delete(keyInfo.kvDataKey);
+      const kvIndexKey = `idx:${cHash}`;
+      const rawList = await env.CACHE_INDEX.get(kvIndexKey, { type: "json" });
+      const list = Array.isArray(rawList) ? rawList : [];
+      const now = Date.now();
+      const updated = list.filter(
+        (item) =>
+          item &&
+          item.canonicalSlug &&
+          item.canonicalSlug !== canonicalSlug &&
+          Number(item.expiresAt) > now
+      );
+      await env.CACHE_INDEX.put(kvIndexKey, JSON.stringify(updated), {
+        expirationTtl: 86400,
+      });
+    } catch {
+      // Ignore KV delete error
+    }
+  }
+}
+
+async function evictAllEntries(env, cHash) {
+  for (const [k, meta] of localFallbackIndex.entries()) {
+    if (meta.cHash === cHash) {
+      localFallbackIndex.delete(k);
+    }
+  }
+
+  if (env?.CACHE_INDEX && typeof env.CACHE_INDEX.get === "function") {
+    try {
+      const kvIndexKey = `idx:${cHash}`;
+      const rawList = await env.CACHE_INDEX.get(kvIndexKey, { type: "json" });
+      const list = Array.isArray(rawList) ? rawList : [];
+      await Promise.all(
+        list.map(async (item) => {
+          if (!item?.canonicalSlug) return;
+          const keyInfo = await buildMediaCacheKey(cHash, item.canonicalSlug);
+          await Promise.all([
+            caches.default.delete(keyInfo.request).catch(() => false),
+            env.CACHE_INDEX.delete(keyInfo.kvDataKey).catch(() => false),
+          ]);
+        })
+      );
+      await env.CACHE_INDEX.delete(kvIndexKey);
+    } catch {
+      // Ignore KV bulk clear error
+    }
+  }
+}
+
 async function getActiveCachedEntries(env, cHash) {
   const now = Date.now();
   let rawCandidates = [];
@@ -243,6 +301,7 @@ async function getActiveCachedEntries(env, cHash) {
         mediaType: meta.mediaType,
         id: meta.canonicalSlug,
         canonicalSlug: meta.canonicalSlug,
+        tmdbId: meta.tmdbId || meta.canonicalSlug.split(":")[2] || "",
         title: meta.title || meta.canonicalSlug,
         year: meta.year || "",
         season: meta.season || null,
@@ -287,6 +346,7 @@ function scheduleBackgroundCacheWrite({
   env,
   config,
   mediaType,
+  tmdbId,
   season,
   episode,
   rawStreams,
@@ -329,6 +389,7 @@ function scheduleBackgroundCacheWrite({
 
   const metaEntry = {
     canonicalSlug,
+    tmdbId,
     mediaType,
     title: displayTitle,
     year: displayYear,
@@ -364,15 +425,19 @@ export default {
       return env.ASSETS.fetch(new Request(new URL("/index.html", url.origin), request));
     }
 
+    const reservedRoutes = new Set([
+      "manifest.json",
+      "stream",
+      "cache-status",
+      "search-title",
+      "warm",
+      "evict",
+      "evict-all",
+    ]);
+
     let configSegment = "default";
     let rest = parts;
-    if (
-      parts[0] !== "manifest.json" &&
-      parts[0] !== "stream" &&
-      parts[0] !== "cache-status" &&
-      parts[0] !== "search-title" &&
-      parts[0] !== "warm"
-    ) {
+    if (!reservedRoutes.has(parts[0])) {
       configSegment = parts[0];
       rest = parts.slice(1);
     }
@@ -423,6 +488,33 @@ export default {
           },
         }
       );
+    }
+
+    if (rest[0] === "evict") {
+      const slug = decodeURIComponent(
+        url.searchParams.get("slug") || rest.slice(1).join("/")
+      ).trim();
+      if (cookie && slug) {
+        await evictSingleEntry(env, cHash, slug);
+      }
+      return new Response(JSON.stringify({ ok: true, evicted: slug }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+      });
+    }
+
+    if (rest[0] === "evict-all") {
+      if (cookie) {
+        await evictAllEntries(env, cHash);
+      }
+      return new Response(JSON.stringify({ ok: true, clearedAll: true }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+      });
     }
 
     if (rest[0] === "warm" && rest.length >= 3) {
@@ -483,6 +575,7 @@ export default {
         env,
         config,
         mediaType,
+        tmdbId: resolved.tmdbId,
         season,
         episode,
         rawStreams,
@@ -530,7 +623,6 @@ export default {
 
       const { baseId, season, episode } = parseMediaParams(rawId);
 
-      // 1. Resolve TMDB ID from IMDb/TMDB ID
       const resolved = await resolveTmdbForRequest(baseId, mediaType);
       if (!resolved?.tmdbId) {
         return new Response(JSON.stringify({ streams: [] }), {
@@ -545,7 +637,6 @@ export default {
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
 
-      // 2. Check if cached for this cookie — if YES, return cached streams and DO NOT search further
       const cachedHit = await readCanonicalCache(env, keyInfo);
       if (cachedHit) {
         return new Response(JSON.stringify({ streams: cachedHit.streams }), {
@@ -557,7 +648,6 @@ export default {
         });
       }
 
-      // 3. Not cached: return normal ShowBox results immediately & cache filtered subset in background
       const nuvioType = mediaType === "series" ? "tv" : "movie";
       const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
         resolved.tmdbId,
@@ -576,6 +666,7 @@ export default {
         env,
         config,
         mediaType,
+        tmdbId: resolved.tmdbId,
         season,
         episode,
         rawStreams,
