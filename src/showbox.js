@@ -1,8 +1,4 @@
-import Base64 from "crypto-js/enc-base64";
-import Utf8 from "crypto-js/enc-utf8";
-import TripleDES from "crypto-js/tripledes";
-import CBC from "crypto-js/mode-cbc";
-import Pkcs7 from "crypto-js/pad-pkcs7";
+import CryptoJS from "crypto-js";
 
 const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -22,18 +18,18 @@ function resolveUiToken(rawInput = "") {
   if (rawToken.startsWith("eyJ")) {
     try {
       const normalized = rawToken.replace(/-/g, "+").replace(/_/g, "/");
-      const parsedWords = Base64.parse(normalized);
-      const decodedStr = parsedWords.toString(Utf8);
+      const parsedWords = CryptoJS.enc.Base64.parse(normalized);
+      const decodedStr = parsedWords.toString(CryptoJS.enc.Utf8);
       const parsed = JSON.parse(decodedStr);
       if (parsed && parsed.encrypt_data) {
-        const key = Utf8.parse("123d6cedf626dy54233aa1w6");
-        const iv = Utf8.parse("wEiphTn!");
-        const decrypted = TripleDES.decrypt(parsed.encrypt_data, key, {
+        const key = CryptoJS.enc.Utf8.parse("123d6cedf626dy54233aa1w6");
+        const iv = CryptoJS.enc.Utf8.parse("wEiphTn!");
+        const decrypted = CryptoJS.TripleDES.decrypt(parsed.encrypt_data, key, {
           iv,
-          mode: CBC,
-          padding: Pkcs7,
+          mode: CryptoJS.mode.CBC,
+          padding: CryptoJS.pad.Pkcs7,
         });
-        const decryptedText = decrypted.toString(Utf8);
+        const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
         const decryptedJson = JSON.parse(decryptedText);
         if (decryptedJson && decryptedJson.uid) {
           return String(decryptedJson.uid);
