@@ -1,5 +1,6 @@
 import { selectStreamsForCache } from "./cache-filter.js";
-import { fetchShowboxStreams } from "./showbox.js";
+import { formatStream } from "./formatter.js";
+import { getShowboxStreams, resolveTmdbId } from "./showbox.js";
 
 const LOGO_URL =
   "https://raw.githubusercontent.com/theworldiwouldcreate/CachedBox/main/logo.png";
@@ -13,8 +14,11 @@ const CORS_HEADERS = {
 function decodeConfig(encoded) {
   try {
     if (!encoded || encoded === "default") return {};
-    const json = atob(decodeURIComponent(encoded));
-    const parsed = JSON.parse(json);
+    const normalized = decodeURIComponent(encoded)
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded));
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
@@ -30,18 +34,37 @@ async function hashCookie(cookie = "") {
     .join("");
 }
 
+function toStremioStream(raw, config) {
+  const formatted = formatStream(
+    raw,
+    "Stream",
+    config.addonName || config.n || "",
+    config.formatter || config.f || "pawplay"
+  );
+  return {
+    name: formatted.name,
+    title: formatted.title,
+    url: raw.url,
+    ...(raw.headers
+      ? { behaviorHints: { notWebReady: true, proxyHeaders: { request: raw.headers } } }
+      : {}),
+  };
+}
+
 function buildManifest(config) {
   const ttl = Number(config.ttlMinutes) || 20;
   const capGB = Math.min(Number(config.maxCacheGB) || 5, 10);
+  const label = config.addonName || config.n || "";
+  const suffix = label ? ` (${label})` : "";
   return {
     id: "org.theworldiwouldcreate.cachedbox",
     version: "1.0.0",
-    name: config.addonName || "CachedBox",
+    name: `CachedBox${suffix}`,
     description: `Edge-cached Showbox streams (${ttl}m TTL, ≤${capGB}GB cache cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
-    idPrefixes: ["tt"],
+    idPrefixes: ["tt", "tmdb"],
     catalogs: [],
     behaviorHints: { configurable: true, configurationRequired: false },
   };
@@ -87,6 +110,13 @@ export default {
       const rawId = decodeURIComponent(
         rest.slice(2).join("/").replace(/\.json$/i, "")
       );
+      const idParts = rawId.split(":");
+      const baseId = rawId.startsWith("tmdb:")
+        ? `${idParts[0]}:${idParts[1]}`
+        : idParts[0];
+      const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
+      const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
+
       const ttlMinutes = Math.max(
         5,
         Math.min(Number(config.ttlMinutes) || 20, 120)
@@ -96,9 +126,10 @@ export default {
         Number(config.episodeOrgMaxGB) || 3,
         maxCacheGB
       );
-      const cookie = (config.uiCookie || "").trim();
+      const cookie = String(config.uiCookie || config.t || "").trim();
       const cHash = await hashCookie(cookie);
 
+      // Shared across Stremio & Nuvio when content, cookie, and cache rules match
       const cacheKey = new Request(
         `https://cache.cachedbox.internal/v1/streams?type=${encodeURIComponent(
           mediaType
@@ -116,19 +147,35 @@ export default {
         return new Response(cachedRes.body, { status: 200, headers: hitHeaders });
       }
 
-      const allStreams = await fetchShowboxStreams({
-        type: mediaType,
-        id: rawId,
-        cookie,
-      });
-      const subset = selectStreamsForCache(allStreams, mediaType, {
+      const tmdbId = await resolveTmdbId(baseId, mediaType);
+      if (!tmdbId || !cookie) {
+        return new Response(JSON.stringify({ streams: [] }), {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
+            "X-CachedBox": "MISS",
+          },
+        });
+      }
+
+      const nuvioType = mediaType === "series" ? "tv" : "movie";
+      const rawStreams = await getShowboxStreams(
+        tmdbId,
+        nuvioType,
+        season ? Number(season) : null,
+        episode ? Number(episode) : null,
+        cookie
+      );
+
+      const cacheSubsetRaw = selectStreamsForCache(rawStreams, mediaType, {
         maxCacheGB,
         episodeOrgMaxGB,
       });
 
-      if (subset.length > 0) {
+      if (cacheSubsetRaw.length > 0) {
+        const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config));
         const ttlSec = ttlMinutes * 60;
-        const toCache = new Response(JSON.stringify({ streams: subset }), {
+        const toCache = new Response(JSON.stringify({ streams: cachedStreams }), {
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": `public, max-age=${ttlSec}`,
@@ -137,7 +184,8 @@ export default {
         ctx.waitUntil(cache.put(cacheKey, toCache));
       }
 
-      return new Response(JSON.stringify({ streams: allStreams }), {
+      const allFormatted = (rawStreams || []).map((s) => toStremioStream(s, config));
+      return new Response(JSON.stringify({ streams: allFormatted }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
