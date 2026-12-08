@@ -21,6 +21,7 @@
       --cyan-glow: rgba(25, 167, 255, 0.28);
       --red: #ff3b30;
       --green: #22c55e;
+      --amber: #f59e0b;
       --border: rgba(255, 255, 255, 0.08);
       --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
       --radius: 22px;
@@ -259,6 +260,54 @@
       border-color: rgba(34, 197, 94, 0.4);
       color: var(--green);
       background: rgba(34, 197, 94, 0.12);
+    }
+
+    /* Live Cookie Quota Meters */
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .quota-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quota-card {
+      padding: 11px 13px;
+      border-radius: 15px;
+      background: rgba(128, 128, 138, 0.14);
+      border: 1px solid rgba(128, 128, 138, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quota-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .quota-bar-bg {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(128, 128, 138, 0.25);
+      overflow: hidden;
+    }
+
+    .quota-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 0.35s ease, background-color 0.25s ease;
     }
 
     .pill-group {
@@ -618,7 +667,7 @@
       <div class="bento-grid">
         <section class="tile contrast full">
           <div class="tile-head">
-            <span>Profile Vault &amp; Quick PIN</span>
+            <span>Profile Vault, Failover &amp; Live Quota</span>
             <span class="badge-chip" id="activeProfileBadge">NO PROFILE</span>
           </div>
 
@@ -632,24 +681,61 @@
               inputmode="numeric"
               maxlength="6"
               placeholder="PIN (e.g. 1122)"
-              style="max-width: 150px;"
+              style="max-width: 140px;"
             />
             <button class="mini-btn" id="unlockPinBtn" type="button">Load PIN</button>
+            <button class="mini-btn accent" id="pingCookiesBtn" type="button">Ping Quota</button>
             <button class="mini-btn" id="exportProfilesBtn" type="button">Download JSON</button>
             <label class="mini-btn" for="importFileInput" style="cursor:pointer;">Upload JSON</label>
             <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
           </div>
 
+          <!-- Primary UI Cookie -->
           <div class="input-row">
             <input
               id="uiCookie"
               class="text-input"
               type="password"
-              placeholder="Paste FebBox ui cookie (eyJ... or uid)..."
+              placeholder="Primary FebBox ui cookie (eyJ... or uid)..."
               autocomplete="off"
               spellcheck="false"
             />
             <button class="mini-btn" id="toggleVisBtn" type="button">Show</button>
+          </div>
+
+          <!-- Optional Backup Failover Cookie -->
+          <div class="input-row">
+            <input
+              id="backupCookie"
+              class="text-input"
+              type="password"
+              placeholder="Optional Backup Failover ui cookie..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button class="mini-btn" id="toggleBackupVisBtn" type="button">Show</button>
+          </div>
+
+          <!-- Live 10 GB Quota Meters for Primary & Backup -->
+          <div class="quota-grid">
+            <div class="quota-card">
+              <div class="quota-top">
+                <span>PRIMARY COOKIE</span>
+                <span id="primaryQuotaText" style="color: var(--muted);">NOT CHECKED</span>
+              </div>
+              <div class="quota-bar-bg">
+                <div class="quota-bar-fill" id="primaryQuotaBar" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="quota-card">
+              <div class="quota-top">
+                <span>BACKUP FAILOVER</span>
+                <span id="backupQuotaText" style="color: var(--muted);">NONE</span>
+              </div>
+              <div class="quota-bar-bg">
+                <div class="quota-bar-fill" id="backupQuotaBar" style="width: 0%;"></div>
+              </div>
+            </div>
           </div>
 
           <div class="input-row">
@@ -673,7 +759,7 @@
           </div>
 
           <div id="cookieStatus" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;">
-            Paste a FebBox ui cookie or tap a saved profile above.
+            Paste your primary FebBox ui cookie (and optional backup) above.
           </div>
         </section>
 
@@ -862,6 +948,7 @@
     let profiles = [];
     let cachedItemsState = [];
     const extendSliderValues = new Map();
+    let healthDebounceTimer = null;
 
     function loadStorage() {
       try {
@@ -890,7 +977,7 @@
           localStorage.removeItem(ACTIVE_KEY);
         }
       } catch {
-        // Ignore storage errors in restricted modes
+        // Ignore storage errors
       }
     }
 
@@ -898,6 +985,80 @@
       document.querySelectorAll(`#${groupId} .choice-pill`).forEach((btn) => {
         btn.classList.toggle("active", Number(btn.dataset.val) === Number(val));
       });
+    }
+
+    function renderQuotaMeter(textEl, barEl, info, emptyLabel = "NONE") {
+      if (!info || !info.configured) {
+        textEl.style.color = "var(--muted)";
+        textEl.textContent = emptyLabel;
+        barEl.style.width = "0%";
+        return;
+      }
+      if (!info.healthy && info.status !== "QUOTA_EXHAUSTED") {
+        textEl.style.color = "var(--red)";
+        textEl.textContent = `${info.status} (${info.latencyMs}ms)`;
+        barEl.style.width = "100%";
+        barEl.style.background = "var(--red)";
+        return;
+      }
+
+      const pct = Math.max(0, Math.min(100, (info.remainingGB / (info.limitGB || 10)) * 100));
+      textEl.style.color =
+        pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
+      textEl.textContent = `${info.remainingGB.toFixed(2)} / ${info.limitGB} GB LEFT (${info.latencyMs}ms)`;
+      barEl.style.width = `${pct}%`;
+      barEl.style.background =
+        pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
+    }
+
+    async function refreshCookieHealth(manual = false) {
+      const pCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
+      const bCookie = $("backupCookie").value.trim().replace(/^ui=/i, "");
+
+      if (!pCookie && !bCookie) {
+        renderQuotaMeter($("primaryQuotaText"), $("primaryQuotaBar"), null, "EMPTY");
+        renderQuotaMeter($("backupQuotaText"), $("backupQuotaBar"), null, "NONE");
+        return;
+      }
+
+      if (manual) {
+        $("pingCookiesBtn").textContent = "Pinging...";
+      }
+      if (pCookie) {
+        $("primaryQuotaText").style.color = "var(--cyan)";
+        $("primaryQuotaText").textContent = "CHECKING...";
+      }
+      if (bCookie) {
+        $("backupQuotaText").style.color = "var(--cyan)";
+        $("backupQuotaText").textContent = "CHECKING...";
+      }
+
+      try {
+        const params = new URLSearchParams();
+        if (pCookie) params.set("primary", pCookie);
+        if (bCookie) params.set("backup", bCookie);
+
+        const cleanPath = window.location.pathname.replace(/\/configure\/?$/, "").replace(/\/+$/, "");
+        const res = await fetch(`${window.location.origin}${cleanPath}/cookie-health?${params.toString()}`);
+        const data = await res.json();
+
+        renderQuotaMeter($("primaryQuotaText"), $("primaryQuotaBar"), data.primary, "EMPTY");
+        renderQuotaMeter($("backupQuotaText"), $("backupQuotaBar"), data.backup, "NONE");
+      } catch {
+        $("primaryQuotaText").style.color = "var(--red)";
+        $("primaryQuotaText").textContent = "PING FAILED";
+      } finally {
+        if (manual) {
+          $("pingCookiesBtn").textContent = "Ping Quota";
+        }
+      }
+    }
+
+    function scheduleLiveHealthCheck() {
+      clearTimeout(healthDebounceTimer);
+      healthDebounceTimer = setTimeout(() => {
+        refreshCookieHealth(false);
+      }, 450);
     }
 
     function applyProfile(prof, announce = true) {
@@ -908,6 +1069,7 @@
       state.formatter = prof.formatter || "pawplay";
 
       $("uiCookie").value = prof.uiCookie || "";
+      $("backupCookie").value = prof.backupCookie || "";
       $("addonName").value = prof.addonName || prof.name || "";
       $("profileLabel").value = prof.name || "";
       $("profilePin").value = prof.pin || "";
@@ -922,10 +1084,15 @@
       persistProfiles();
       renderProfileStrip();
       updateAll();
+      refreshCookieHealth(false);
+
+      if ($("page-cached").classList.contains("active")) {
+        loadCachedItems();
+      }
 
       if (announce) {
         $("cookieStatus").style.color = "var(--cyan)";
-        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}.`;
+        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}${prof.backupCookie ? " + Backup Failover" : ""}.`;
       }
     }
 
@@ -946,6 +1113,7 @@
           <button type="button" class="prof-chip ${p.id === state.activeProfileId ? "active" : ""}" data-prof-id="${p.id}">
             <span>${p.name}</span>
             ${p.pin ? `<span style="opacity: 0.8;">#${p.pin}</span>` : ""}
+            ${p.backupCookie ? `<span title="Backup Failover Active">🛡️</span>` : ""}
           </button>
         `
         )
@@ -959,11 +1127,14 @@
       if (found) applyProfile(found, true);
     });
 
+    $("pingCookiesBtn").addEventListener("click", () => refreshCookieHealth(true));
+
     $("saveProfileBtn").addEventListener("click", () => {
       const rawCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
-      if (!rawCookie) {
+      const rawBackup = $("backupCookie").value.trim().replace(/^ui=/i, "");
+      if (!rawCookie && !rawBackup) {
         $("cookieStatus").style.color = "var(--red)";
-        $("cookieStatus").textContent = "Paste a FebBox ui cookie before saving a profile.";
+        $("cookieStatus").textContent = "Paste at least one FebBox ui cookie before saving.";
         return;
       }
 
@@ -992,6 +1163,7 @@
         name,
         pin,
         uiCookie: rawCookie,
+        backupCookie: rawBackup,
         addonName: $("addonName").value.trim() || name,
         ttlMinutes: state.ttlMinutes,
         maxCacheGB: state.maxCacheGB,
@@ -1014,10 +1186,12 @@
         applyProfile(profiles[0], true);
       } else {
         $("uiCookie").value = "";
+        $("backupCookie").value = "";
         $("profileLabel").value = "";
         $("profilePin").value = "";
         renderProfileStrip();
         updateAll();
+        refreshCookieHealth(false);
       }
     });
 
@@ -1068,6 +1242,7 @@
           name: item.name || `Profile ${idx + 1}`,
           pin: String(item.pin || "").replace(/[^0-9]/g, "").slice(0, 6),
           uiCookie: String(item.uiCookie || "").trim().replace(/^ui=/i, ""),
+          backupCookie: String(item.backupCookie || "").trim().replace(/^ui=/i, ""),
           addonName: item.addonName || item.name || "",
           ttlMinutes: Number(item.ttlMinutes) || 20,
           maxCacheGB: Number(item.maxCacheGB) || 5,
@@ -1114,6 +1289,13 @@
       const hidden = inp.type === "password";
       inp.type = hidden ? "text" : "password";
       $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
+    });
+
+    $("toggleBackupVisBtn").addEventListener("click", () => {
+      const inp = $("backupCookie");
+      const hidden = inp.type === "password";
+      inp.type = hidden ? "text" : "password";
+      $("toggleBackupVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
     $("ttlPills").addEventListener("click", (e) => {
@@ -1190,12 +1372,14 @@
 
     function updateAll() {
       const rawCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
+      const backupCookie = $("backupCookie").value.trim().replace(/^ui=/i, "");
+      const hasAnyCookie = Boolean(rawCookie || backupCookie);
       const addonName = $("addonName").value.trim();
 
       $("ttlBadge").textContent = `${state.ttlMinutes} MIN`;
       $("capBadge").textContent = `${state.maxCacheGB} GB`;
       $("epOrgBadge").textContent = `${state.episodeOrgMaxGB} GB`;
-      $("searchProfileTag").textContent = rawCookie
+      $("searchProfileTag").textContent = hasAnyCookie
         ? addonName
           ? addonName.toUpperCase()
           : "COOKIE ACTIVE"
@@ -1209,7 +1393,7 @@
       const copyBtn = $("copyBtn");
       const badge = $("stateBadge");
 
-      if (!rawCookie) {
+      if (!hasAnyCookie) {
         statusEl.style.color = "var(--red)";
         statusEl.textContent = "Cookie required — paste your FebBox ui cookie or select a profile.";
         manifestBox.classList.remove("ready");
@@ -1222,12 +1406,15 @@
       }
 
       statusEl.style.color = "var(--green)";
-      statusEl.textContent = rawCookie.startsWith("eyJ")
+      statusEl.textContent = backupCookie
+        ? "Primary + Backup Failover cookies active."
+        : rawCookie.startsWith("eyJ")
         ? "Encrypted eyJ cookie active — auto-decrypts on edge."
-        : "UI cookie active.";
+        : "Primary UI cookie active.";
 
       const configObj = {
-        uiCookie: rawCookie,
+        ...(rawCookie ? { uiCookie: rawCookie } : {}),
+        ...(backupCookie ? { backupCookie } : {}),
         ttlMinutes: state.ttlMinutes,
         maxCacheGB: state.maxCacheGB,
         episodeOrgMaxGB: state.episodeOrgMaxGB,
@@ -1489,18 +1676,21 @@
       }
     }
 
-    $("uiCookie").addEventListener("input", () => {
+    function handleCookieFieldInput() {
       const currentVal = $("uiCookie").value.trim().replace(/^ui=/i, "");
       const matchingProf = profiles.find((p) => p.uiCookie === currentVal);
       state.activeProfileId = matchingProf ? matchingProf.id : null;
       persistProfiles();
       renderProfileStrip();
       updateAll();
+      scheduleLiveHealthCheck();
       if ($("page-cached").classList.contains("active")) {
         loadCachedItems();
       }
-    });
+    }
 
+    $("uiCookie").addEventListener("input", handleCookieFieldInput);
+    $("backupCookie").addEventListener("input", handleCookieFieldInput);
     $("addonName").addEventListener("input", updateAll, { passive: true });
 
     $("copyBtn").addEventListener("click", async () => {
@@ -1514,6 +1704,7 @@
     loadStorage();
     renderProfileStrip();
     updateAll();
+    refreshCookieHealth(false);
     loadCachedItems();
     setInterval(renderCachedList, 1000);
     setInterval(loadCachedItems, 15000);
