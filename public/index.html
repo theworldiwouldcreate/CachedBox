@@ -19,7 +19,7 @@
       --muted: #8e8e95;
       --cyan: #19a7ff;
       --cyan-glow: rgba(25, 167, 255, 0.28);
-      --red: #ff2a1f;
+      --red: #ff3b30;
       --green: #22c55e;
       --border: rgba(255, 255, 255, 0.08);
       --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
@@ -55,7 +55,7 @@
       background-size: 28px 28px;
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 16px 14px 96px;
+      padding: 16px 14px 98px;
       min-height: 100vh;
     }
 
@@ -186,7 +186,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      opacity: 0.75;
+      opacity: 0.78;
     }
 
     .badge-chip {
@@ -198,49 +198,6 @@
       opacity: 1;
     }
 
-    .hero-metric {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-
-    .hero-metric .num {
-      font-family: "Barlow Condensed", sans-serif;
-      font-weight: 900;
-      font-size: 3rem;
-      line-height: 0.92;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .hero-metric .unit {
-      font-family: "Barlow Condensed", sans-serif;
-      font-weight: 800;
-      font-size: 1.4rem;
-      color: var(--muted);
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 12px;
-      border-radius: 999px;
-      background: rgba(128, 128, 138, 0.25);
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--cyan);
-      border: 3px solid #ffffff;
-      cursor: grab;
-    }
-
     .input-row {
       display: flex;
       gap: 8px;
@@ -250,15 +207,15 @@
 
     .text-input {
       flex: 1;
-      min-width: 130px;
+      min-width: 110px;
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 13px;
       border-radius: 14px;
       border: 1px solid rgba(128, 128, 138, 0.28);
       background: rgba(128, 128, 138, 0.12);
       color: inherit;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       outline: none;
     }
 
@@ -269,21 +226,96 @@
 
     .mini-btn {
       flex-shrink: 0;
-      padding: 12px 14px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring), border-color 0.16s ease;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.95);
+    }
+
+    .mini-btn.danger {
+      border-color: rgba(255, 59, 48, 0.35);
+      color: var(--red);
+      background: rgba(255, 59, 48, 0.1);
+    }
+
+    .mini-btn.accent {
+      border-color: rgba(25, 167, 255, 0.4);
+      color: var(--cyan);
+      background: rgba(25, 167, 255, 0.12);
+    }
+
+    /* Preset Option Pill Boxes (replaces touch-sensitive sliders) */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      flex: 1 1 auto;
+      min-width: 58px;
+      text-align: center;
+      padding: 11px 10px;
       border-radius: 14px;
       border: 1px solid var(--border);
       background: var(--card-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.16s var(--spring);
+      transition: transform 0.15s var(--spring), border-color 0.15s ease, background 0.15s ease;
     }
 
-    .mini-btn:active {
+    .choice-pill:active {
       transform: scale(0.95);
+    }
+
+    .choice-pill.active {
+      border-color: var(--cyan);
+      background: rgba(25, 167, 255, 0.18);
+      color: var(--cyan);
+      box-shadow: 0 0 0 1px var(--cyan);
+    }
+
+    /* Profile Chips */
+    .profile-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .prof-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(128, 128, 138, 0.35);
+      background: rgba(128, 128, 138, 0.14);
+      color: inherit;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .prof-chip.active {
+      border-color: var(--cyan);
+      background: var(--cyan);
+      color: #061019;
     }
 
     .fmt-grid {
@@ -457,9 +489,22 @@
       border-radius: 16px;
       padding: 13px 15px;
       display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cached-top {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+    }
+
+    .cached-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .cached-title {
@@ -492,7 +537,7 @@
       bottom: 14px;
       transform: translateX(-50%);
       width: min(520px, calc(100% - 24px));
-      background: rgba(21, 21, 25, 0.9);
+      background: rgba(21, 21, 25, 0.92);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 999px;
@@ -505,7 +550,7 @@
     }
 
     html[data-theme="light"] .bottom-nav {
-      background: rgba(246, 246, 243, 0.92);
+      background: rgba(246, 246, 243, 0.94);
     }
 
     .nav-btn {
@@ -519,7 +564,6 @@
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
-      transition: background 0.18s ease, color 0.18s ease;
     }
 
     .nav-btn.active {
@@ -553,9 +597,28 @@
       <div class="bento-grid">
         <section class="tile contrast full">
           <div class="tile-head">
-            <span>FebBox UI Cookie (Required)</span>
-            <span class="badge-chip">10 GB Quota Safe</span>
+            <span>Profile Vault &amp; Quick PIN</span>
+            <span class="badge-chip" id="activeProfileBadge">NO PROFILE</span>
           </div>
+
+          <!-- Saved Profiles + Quick 4-digit PIN Switcher -->
+          <div class="profile-strip" id="profileStrip"></div>
+
+          <div class="input-row">
+            <input
+              id="pinUnlockInput"
+              class="text-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Enter PIN (e.g. 1122)"
+              style="max-width: 170px;"
+            />
+            <button class="mini-btn" id="unlockPinBtn" type="button">Load PIN</button>
+            <button class="mini-btn" id="exportProfilesBtn" type="button">Export JSON</button>
+            <button class="mini-btn" id="importProfilesBtn" type="button">Import JSON</button>
+          </div>
+
           <div class="input-row">
             <input
               id="uiCookie"
@@ -567,57 +630,85 @@
             />
             <button class="mini-btn" id="toggleVisBtn" type="button">Show</button>
           </div>
+
+          <div class="input-row">
+            <input
+              id="profileLabel"
+              class="text-input"
+              type="text"
+              placeholder="Profile name (e.g. World)"
+            />
+            <input
+              id="profilePin"
+              class="text-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Assign PIN (e.g. 1122)"
+              style="max-width: 170px;"
+            />
+            <button class="mini-btn accent" id="saveProfileBtn" type="button">Save Profile</button>
+            <button class="mini-btn danger" id="deleteProfileBtn" type="button">Delete</button>
+          </div>
+
           <div id="cookieStatus" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;">
-            Paste your FebBox ui cookie to unlock your addon manifest.
+            Paste your FebBox ui cookie or tap a saved profile above.
           </div>
         </section>
 
+        <!-- Preset Pill Boxes (Zero Accidental Scroll Drag) -->
         <section class="tile">
           <div class="tile-head">
-            <span>Cache TTL</span>
-            <span class="badge-chip">Edge Timer</span>
+            <span>Cache Window (TTL)</span>
+            <span class="badge-chip" id="ttlBadge">20 MIN</span>
           </div>
-          <div class="hero-metric">
-            <span class="num" id="ttlNum">20</span>
-            <span class="unit">MIN</span>
+          <div class="pill-group" id="ttlPills">
+            <button type="button" class="choice-pill" data-val="15">15m</button>
+            <button type="button" class="choice-pill active" data-val="20">20m</button>
+            <button type="button" class="choice-pill" data-val="30">30m</button>
+            <button type="button" class="choice-pill" data-val="45">45m</button>
+            <button type="button" class="choice-pill" data-val="60">60m</button>
           </div>
-          <input id="ttl" type="range" min="10" max="60" step="5" value="20" />
         </section>
 
         <section class="tile">
           <div class="tile-head">
             <span>Movie Cache Cap</span>
-            <span class="badge-chip">Max 10 GB</span>
+            <span class="badge-chip" id="capBadge">5 GB</span>
           </div>
-          <div class="hero-metric">
-            <span class="num" id="capNum">5.0</span>
-            <span class="unit">GB</span>
+          <div class="pill-group" id="capPills">
+            <button type="button" class="choice-pill" data-val="3">3 GB</button>
+            <button type="button" class="choice-pill" data-val="4">4 GB</button>
+            <button type="button" class="choice-pill active" data-val="5">5 GB</button>
+            <button type="button" class="choice-pill" data-val="8">8 GB</button>
+            <button type="button" class="choice-pill" data-val="10">10 GB</button>
           </div>
-          <input id="maxCacheGB" type="range" min="1" max="10" step="0.5" value="5" />
         </section>
 
         <section class="tile">
           <div class="tile-head">
-            <span>Episode ORG Ceiling</span>
-            <span class="badge-chip">Series Rule</span>
+            <span>Episode ORG Cap</span>
+            <span class="badge-chip" id="epOrgBadge">3 GB</span>
           </div>
-          <div class="hero-metric">
-            <span class="num" id="epOrgNum">3.0</span>
-            <span class="unit">GB</span>
+          <div class="pill-group" id="epOrgPills">
+            <button type="button" class="choice-pill" data-val="1.5">1.5 GB</button>
+            <button type="button" class="choice-pill" data-val="2">2 GB</button>
+            <button type="button" class="choice-pill active" data-val="3">3 GB</button>
+            <button type="button" class="choice-pill" data-val="4">4 GB</button>
+            <button type="button" class="choice-pill" data-val="5">5 GB</button>
           </div>
-          <input id="episodeOrgMaxGB" type="range" min="0.5" max="8" step="0.5" value="3" />
         </section>
 
         <section class="tile">
           <div class="tile-head">
-            <span>Custom Name</span>
-            <span class="badge-chip">CachedBox (Name)</span>
+            <span>Custom Addon Label</span>
+            <span class="badge-chip">CachedBox (Label)</span>
           </div>
           <input
             id="addonName"
             class="text-input"
             type="text"
-            placeholder="e.g. Ruvi"
+            placeholder="e.g. World or TV"
             autocomplete="off"
           />
         </section>
@@ -672,7 +763,7 @@
       <section class="tile">
         <div class="tile-head">
           <span>Search By Title (TMDB)</span>
-          <span class="badge-chip">Cinemeta Style</span>
+          <span class="badge-chip" id="searchProfileTag">NO COOKIE</span>
         </div>
         <div class="input-row">
           <select id="searchType" class="text-input" style="max-width: 120px;">
@@ -697,7 +788,7 @@
         </div>
         <div class="input-row" id="episodeInputs" style="display: none;">
           <input id="searchSeason" class="text-input" type="number" min="1" placeholder="Season (e.g. 1)" />
-          <input id="searchEpisode" class="text-input" type="number" min="1" placeholder="Episode (e.g. 6)" />
+          <input id="searchEpisode" class="text-input" type="number" min="1" placeholder="Episode (e.g. 1)" />
         </div>
       </section>
 
@@ -712,12 +803,15 @@
       </section>
     </main>
 
-    <!-- PAGE 3: CACHED LIST & TIME LEFT -->
+    <!-- PAGE 3: CACHED LIST, DELETE, CLEAR ALL & MANUAL NEXT EPISODE -->
     <main class="page" id="page-cached">
       <section class="tile">
         <div class="tile-head">
           <span>Active Cached Titles</span>
-          <span class="badge-chip" id="cachedCount">0 ITEMS</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="badge-chip" id="cachedCount">0 ITEMS</span>
+            <button class="mini-btn danger" id="clearAllBtn" type="button">Clear All</button>
+          </div>
         </div>
         <div class="cached-list" id="cachedList">
           <div class="cached-id">Loading cached items...</div>
@@ -735,8 +829,198 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    let selectedFmt = "pawplay";
+    const STORAGE_KEY = "cachedbox_profiles_v1";
+    const ACTIVE_KEY = "cachedbox_active_profile_v1";
+
+    let state = {
+      ttlMinutes: 20,
+      maxCacheGB: 5,
+      episodeOrgMaxGB: 3,
+      formatter: "pawplay",
+      activeProfileId: null,
+    };
+
+    let profiles = [];
     let cachedItemsState = [];
+
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        profiles = Array.isArray(parsed) ? parsed : [];
+        const activeId = localStorage.getItem(ACTIVE_KEY);
+        if (activeId) {
+          const found = profiles.find((p) => p.id === activeId);
+          if (found) applyProfile(found, false);
+        } else if (profiles.length > 0) {
+          applyProfile(profiles[0], false);
+        }
+      } catch {
+        profiles = [];
+      }
+    }
+
+    function persistProfiles() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+      if (state.activeProfileId) {
+        localStorage.setItem(ACTIVE_KEY, state.activeProfileId);
+      }
+    }
+
+    function selectPill(groupId, val) {
+      document.querySelectorAll(`#${groupId} .choice-pill`).forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.val) === Number(val));
+      });
+    }
+
+    function applyProfile(prof, announce = true) {
+      state.activeProfileId = prof.id;
+      state.ttlMinutes = Number(prof.ttlMinutes) || 20;
+      state.maxCacheGB = Number(prof.maxCacheGB) || 5;
+      state.episodeOrgMaxGB = Number(prof.episodeOrgMaxGB) || 3;
+      state.formatter = prof.formatter || "pawplay";
+
+      $("uiCookie").value = prof.uiCookie || "";
+      $("addonName").value = prof.addonName || prof.name || "";
+      $("profileLabel").value = prof.name || "";
+      $("profilePin").value = prof.pin || "";
+
+      selectPill("ttlPills", state.ttlMinutes);
+      selectPill("capPills", state.maxCacheGB);
+      selectPill("epOrgPills", state.episodeOrgMaxGB);
+      document.querySelectorAll(".fmt-btn").forEach((el) => {
+        el.classList.toggle("active", el.dataset.fmt === state.formatter);
+      });
+
+      persistProfiles();
+      renderProfileStrip();
+      updateAll();
+      if (announce) {
+        $("cookieStatus").style.color = "var(--cyan)";
+        $("cookieStatus").textContent = `Loaded profile "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}.`;
+      }
+    }
+
+    function renderProfileStrip() {
+      const strip = $("profileStrip");
+      if (profiles.length === 0) {
+        strip.innerHTML = `<span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.75;">No saved profiles yet — save one below for 1-tap switching.</span>`;
+        $("activeProfileBadge").textContent = "UNSAVED";
+        return;
+      }
+
+      const active = profiles.find((p) => p.id === state.activeProfileId);
+      $("activeProfileBadge").textContent = active ? active.name.toUpperCase() : "CUSTOM";
+
+      strip.innerHTML = profiles
+        .map(
+          (p) => `
+          <button type="button" class="prof-chip ${p.id === state.activeProfileId ? "active" : ""}" data-prof-id="${p.id}">
+            <span>${p.name}</span>
+            ${p.pin ? `<span style="opacity: 0.75;">#${p.pin}</span>` : ""}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    $("profileStrip").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-prof-id]");
+      if (!chip) return;
+      const found = profiles.find((p) => p.id === chip.dataset.profId);
+      if (found) applyProfile(found, true);
+    });
+
+    $("saveProfileBtn").addEventListener("click", () => {
+      const rawCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
+      if (!rawCookie) {
+        $("cookieStatus").style.color = "var(--red)";
+        $("cookieStatus").textContent = "Paste a FebBox ui cookie before saving a profile.";
+        return;
+      }
+      const name =
+        $("profileLabel").value.trim() ||
+        $("addonName").value.trim() ||
+        `Profile ${profiles.length + 1}`;
+      const pin = $("profilePin").value.trim().replace(/[^0-9]/g, "").slice(0, 6);
+
+      const existingIdx = profiles.findIndex(
+        (p) => p.id === state.activeProfileId || p.name.toLowerCase() === name.toLowerCase()
+      );
+      const record = {
+        id: existingIdx >= 0 ? profiles[existingIdx].id : `prof_${Date.now()}`,
+        name,
+        pin,
+        uiCookie: rawCookie,
+        addonName: $("addonName").value.trim() || name,
+        ttlMinutes: state.ttlMinutes,
+        maxCacheGB: state.maxCacheGB,
+        episodeOrgMaxGB: state.episodeOrgMaxGB,
+        formatter: state.formatter,
+      };
+
+      if (existingIdx >= 0) profiles[existingIdx] = record;
+      else profiles.push(record);
+
+      applyProfile(record, true);
+    });
+
+    $("deleteProfileBtn").addEventListener("click", () => {
+      if (!state.activeProfileId) return;
+      profiles = profiles.filter((p) => p.id !== state.activeProfileId);
+      state.activeProfileId = profiles[0]?.id || null;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+      if (profiles[0]) applyProfile(profiles[0], true);
+      else {
+        $("uiCookie").value = "";
+        $("profileLabel").value = "";
+        $("profilePin").value = "";
+        renderProfileStrip();
+        updateAll();
+      }
+    });
+
+    $("unlockPinBtn").addEventListener("click", () => {
+      const pin = $("pinUnlockInput").value.trim();
+      if (!pin) return;
+      const match = profiles.find((p) => p.pin === pin);
+      if (match) {
+        $("pinUnlockInput").value = "";
+        applyProfile(match, true);
+      } else {
+        $("cookieStatus").style.color = "var(--red)";
+        $("cookieStatus").textContent = `No saved profile matches PIN "${pin}".`;
+      }
+    });
+
+    $("exportProfilesBtn").addEventListener("click", async () => {
+      const payload = JSON.stringify({ version: 1, profiles }, null, 2);
+      await navigator.clipboard.writeText(payload).catch(() => {});
+      const blob = new Blob([payload], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "cachedbox-profiles.json";
+      a.click();
+      $("cookieStatus").style.color = "var(--green)";
+      $("cookieStatus").textContent = "Exported cachedbox-profiles.json & copied backup to clipboard.";
+    });
+
+    $("importProfilesBtn").addEventListener("click", () => {
+      const pasted = prompt("Paste your exported CachedBox profiles JSON:");
+      if (!pasted) return;
+      try {
+        const parsed = JSON.parse(pasted);
+        const imported = Array.isArray(parsed) ? parsed : parsed.profiles;
+        if (!Array.isArray(imported) || imported.length === 0) throw new Error("Empty");
+        profiles = imported;
+        applyProfile(profiles[0], true);
+        $("cookieStatus").style.color = "var(--green)";
+        $("cookieStatus").textContent = `Imported ${profiles.length} profile(s) successfully.`;
+      } catch {
+        $("cookieStatus").style.color = "var(--red)";
+        $("cookieStatus").textContent = "Invalid JSON backup.";
+      }
+    });
 
     // Bottom navigation switching
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
@@ -756,7 +1040,6 @@
       }
     });
 
-    // Theme toggle
     $("themeBtn").addEventListener("click", () => {
       const root = document.documentElement;
       const isDark = root.dataset.theme === "dark";
@@ -764,7 +1047,6 @@
       $("themeLabel").textContent = isDark ? "Light" : "Dark";
     });
 
-    // Show / Hide cookie
     $("toggleVisBtn").addEventListener("click", () => {
       const inp = $("uiCookie");
       const hidden = inp.type === "password";
@@ -772,11 +1054,39 @@
       $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
-    // Formatter buttons
+    // Pill group listeners
+    $("ttlPills").addEventListener("click", (e) => {
+      const pill = e.target.closest(".choice-pill");
+      if (!pill) return;
+      state.ttlMinutes = Number(pill.dataset.val);
+      selectPill("ttlPills", state.ttlMinutes);
+      updateAll();
+    });
+
+    $("capPills").addEventListener("click", (e) => {
+      const pill = e.target.closest(".choice-pill");
+      if (!pill) return;
+      state.maxCacheGB = Number(pill.dataset.val);
+      if (state.episodeOrgMaxGB > state.maxCacheGB) {
+        state.episodeOrgMaxGB = state.maxCacheGB;
+        selectPill("epOrgPills", state.episodeOrgMaxGB);
+      }
+      selectPill("capPills", state.maxCacheGB);
+      updateAll();
+    });
+
+    $("epOrgPills").addEventListener("click", (e) => {
+      const pill = e.target.closest(".choice-pill");
+      if (!pill) return;
+      state.episodeOrgMaxGB = Math.min(Number(pill.dataset.val), state.maxCacheGB);
+      selectPill("epOrgPills", state.episodeOrgMaxGB);
+      updateAll();
+    });
+
     $("fmtGrid").addEventListener("click", (e) => {
       const btn = e.target.closest(".fmt-btn");
       if (!btn) return;
-      selectedFmt = btn.dataset.fmt;
+      state.formatter = btn.dataset.fmt;
       document.querySelectorAll(".fmt-btn").forEach((el) => el.classList.toggle("active", el === btn));
       updateAll();
     });
@@ -795,17 +1105,17 @@
     function updatePreview(label) {
       const sourceTag = label ? `ShowBox (${label})` : "ShowBox";
       const upperLabel = label ? label.toUpperCase() : "SHOWBOX";
-      const file = "How.I.Met.Your.Mother.S01E06.720p.WEB-DL.mkv";
+      const file = "How.I.Met.Your.Mother.S01E01.720p.WEB-DL.mkv";
 
       let name = "";
       let title = "";
-      if (selectedFmt === "nexus") {
+      if (state.formatter === "nexus") {
         name = `🖥️ 720P ⚡ ${upperLabel}`;
         title = `🚀 INSTANT ✅ FEBBOX\n🎬 🍿 WEB-DL\n🎛️ 🎶 AAC\n📁 ${file}\n💾 280 MB 🔍 ${sourceTag}`;
-      } else if (selectedFmt === "rb3") {
+      } else if (state.formatter === "rb3") {
         name = "SB ⚡ 720p WEB-DL";
         title = `📁 ${file}\n🎬 MKV\n🔮 AAC\n💾 280 MB\n🔍 ${sourceTag}`;
-      } else if (selectedFmt === "cinema") {
+      } else if (state.formatter === "cinema") {
         name = `🎬 ${sourceTag}`;
         title = `🎞️ 720p · WEB-DL\n🔊 AAC\n📦 280 MB  💿 MKV\n📄 ${file}`;
       } else {
@@ -818,15 +1128,18 @@
     }
 
     function updateAll() {
-      const ttlMinutes = Number($("ttl").value);
-      const maxCacheGB = Number($("maxCacheGB").value);
-      const episodeOrgMaxGB = Math.min(Number($("episodeOrgMaxGB").value), maxCacheGB);
       const rawCookie = $("uiCookie").value.trim().replace(/^ui=/i, "");
       const addonName = $("addonName").value.trim();
 
-      $("ttlNum").textContent = ttlMinutes;
-      $("capNum").textContent = maxCacheGB.toFixed(1);
-      $("epOrgNum").textContent = episodeOrgMaxGB.toFixed(1);
+      $("ttlBadge").textContent = `${state.ttlMinutes} MIN`;
+      $("capBadge").textContent = `${state.maxCacheGB} GB`;
+      $("epOrgBadge").textContent = `${state.episodeOrgMaxGB} GB`;
+      $("searchProfileTag").textContent = rawCookie
+        ? addonName
+          ? addonName.toUpperCase()
+          : "COOKIE ACTIVE"
+        : "NO COOKIE";
+
       updatePreview(addonName);
 
       const statusEl = $("cookieStatus");
@@ -837,7 +1150,7 @@
 
       if (!rawCookie) {
         statusEl.style.color = "var(--red)";
-        statusEl.textContent = "Cookie required — paste your FebBox ui cookie to unlock.";
+        statusEl.textContent = "Cookie required — paste your FebBox ui cookie or select a profile.";
         manifestBox.classList.remove("ready");
         manifestBox.textContent = "Paste your FebBox ui cookie above to generate your CachedBox manifest URL.";
         installBtn.classList.add("disabled");
@@ -849,15 +1162,15 @@
 
       statusEl.style.color = "var(--green)";
       statusEl.textContent = rawCookie.startsWith("eyJ")
-        ? "Encrypted eyJ cookie detected — auto-decrypts on edge."
-        : "UI cookie ready.";
+        ? "Encrypted eyJ cookie active — auto-decrypts on edge."
+        : "UI cookie active.";
 
       const configObj = {
         uiCookie: rawCookie,
-        ttlMinutes,
-        maxCacheGB,
-        episodeOrgMaxGB,
-        formatter: selectedFmt,
+        ttlMinutes: state.ttlMinutes,
+        maxCacheGB: state.maxCacheGB,
+        episodeOrgMaxGB: state.episodeOrgMaxGB,
+        formatter: state.formatter,
         ...(addonName ? { addonName } : {}),
       };
 
@@ -900,15 +1213,16 @@
         return;
       }
 
-      const sNum = $("searchSeason").value.trim();
-      const eNum = $("searchEpisode").value.trim();
+      const sNum = $("searchSeason").value.trim() || "1";
+      const eNum = $("searchEpisode").value.trim() || "1";
 
       $("searchResults").innerHTML = list
         .map((item) => {
           const idParam =
-            type === "series" && sNum && eNum
+            type === "series"
               ? `tmdb:${item.tmdbId}:${sNum}:${eNum}`
               : `tmdb:${item.tmdbId}`;
+          const btnLabel = type === "series" ? `Cache S${sNum}E${eNum}` : "Cache Now";
           return `
             <div class="poster-card">
               ${
@@ -926,7 +1240,7 @@
                   data-cache-id="${idParam}"
                   data-cache-title="${encodeURIComponent(item.title)}"
                   data-cache-year="${item.year || ""}"
-                >Cache Now</button>
+                >${btnLabel}</button>
               </div>
             </div>
           `;
@@ -981,22 +1295,78 @@
 
       $("cachedList").innerHTML = live
         .map((item) => {
-          const epTag =
-            item.mediaType === "series" && item.season && item.episode
-              ? ` S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
-              : "";
+          const isSeries = item.mediaType === "series" && item.season && item.episode;
+          const epTag = isSeries
+            ? ` S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
+            : "";
+          const nextEp = isSeries ? Number(item.episode) + 1 : null;
+          const nextSlugId = isSeries ? `tmdb:${item.tmdbId}:${item.season}:${nextEp}` : "";
+
           return `
             <div class="cached-row">
-              <div>
-                <div class="cached-title">${item.title}${epTag} ${item.year ? `(${item.year})` : ""}</div>
-                <div class="cached-id">${item.mediaType.toUpperCase()} • ${item.streamCount} cached link(s)</div>
+              <div class="cached-top">
+                <div>
+                  <div class="cached-title">${item.title}${epTag} ${item.year ? `(${item.year})` : ""}</div>
+                  <div class="cached-id">${item.mediaType.toUpperCase()} • ${item.streamCount} cached link(s)</div>
+                </div>
+                <div class="ttl-pill">${formatRemaining(item.remainingSec)}</div>
               </div>
-              <div class="ttl-pill">${formatRemaining(item.remainingSec)}</div>
+              <div class="cached-actions">
+                ${
+                  isSeries
+                    ? `<button
+                        type="button"
+                        class="mini-btn accent"
+                        data-next-id="${nextSlugId}"
+                        data-next-title="${encodeURIComponent(item.title)}"
+                        data-next-year="${item.year || ""}"
+                      >+ Next Ep (S${String(item.season).padStart(2, "0")}E${String(nextEp).padStart(2, "0")})</button>`
+                    : ""
+                }
+                <button type="button" class="mini-btn danger" data-evict-slug="${item.canonicalSlug}">Delete</button>
+              </div>
             </div>
           `;
         })
         .join("");
     }
+
+    $("cachedList").addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-evict-slug]");
+      if (delBtn) {
+        const slug = delBtn.dataset.evictSlug;
+        delBtn.textContent = "Deleting...";
+        await fetch(`${getConfigBase()}/evict?slug=${encodeURIComponent(slug)}`);
+        cachedItemsState = cachedItemsState.filter((x) => x.canonicalSlug !== slug);
+        renderCachedList();
+        return;
+      }
+
+      const nextBtn = e.target.closest("[data-next-id]");
+      if (nextBtn) {
+        const nextId = nextBtn.dataset.nextId;
+        const nTitle = decodeURIComponent(nextBtn.dataset.nextTitle || "");
+        const nYear = nextBtn.dataset.nextYear || "";
+        nextBtn.textContent = "Caching Next...";
+        const qs = new URLSearchParams({ title: nTitle });
+        if (nYear) qs.set("year", nYear);
+        const res = await fetch(
+          `${getConfigBase()}/warm/series/${encodeURIComponent(nextId)}?${qs.toString()}`
+        );
+        const data = await res.json();
+        nextBtn.textContent = data.cachedCount > 0 ? `Cached (${data.cachedCount})` : "No Links";
+        await loadCachedItems();
+      }
+    });
+
+    $("clearAllBtn").addEventListener("click", async () => {
+      if (cachedItemsState.length === 0) return;
+      $("clearAllBtn").textContent = "Clearing...";
+      await fetch(`${getConfigBase()}/evict-all`);
+      cachedItemsState = [];
+      renderCachedList();
+      $("clearAllBtn").textContent = "Clear All";
+    });
 
     async function loadCachedItems() {
       try {
@@ -1009,7 +1379,7 @@
       }
     }
 
-    ["ttl", "maxCacheGB", "episodeOrgMaxGB", "uiCookie", "addonName"].forEach((id) => {
+    ["uiCookie", "addonName"].forEach((id) => {
       $(id).addEventListener("input", updateAll, { passive: true });
     });
 
@@ -1021,6 +1391,8 @@
       setTimeout(() => ($("stateBadge").textContent = "READY"), 1500);
     });
 
+    loadStorage();
+    renderProfileStrip();
     updateAll();
     loadCachedItems();
     setInterval(renderCachedList, 1000);
