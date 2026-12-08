@@ -102,7 +102,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.8.0",
+    version: "1.9.0",
     name: displayName,
     description: `Cache-first ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -418,6 +418,42 @@ function scheduleBackgroundCacheWrite({
   return cachedStreams.length;
 }
 
+// Builds the top action card in series stream lists to pre-cache the next episode on tap
+async function buildNextEpisodeActionCard({
+  env,
+  origin,
+  configSegment,
+  cHash,
+  tmdbId,
+  season,
+  episode,
+}) {
+  const nextEp = Number(episode) + 1;
+  const sPad = String(season).padStart(2, "0");
+  const ePad = String(nextEp).padStart(2, "0");
+  const nextCanonicalSlug = buildCanonicalSlug("series", tmdbId, season, nextEp);
+  const nextKeyInfo = await buildMediaCacheKey(cHash, nextCanonicalSlug);
+  const nextHit = await readCanonicalCache(env, nextKeyInfo);
+
+  const triggerUrl = `${origin}/${encodeURIComponent(
+    configSegment
+  )}/cache-next/tmdb:${encodeURIComponent(tmdbId)}:${season}:${nextEp}`;
+
+  if (nextHit) {
+    return {
+      name: `✅ S${sPad}E${ePad} Ready`,
+      title: `Next episode (S${sPad}E${ePad}) is already cached (${nextHit.streams.length} link(s) ready).`,
+      url: triggerUrl,
+    };
+  }
+
+  return {
+    name: `⏭️ Cache S${sPad}E${ePad}`,
+    title: `Want to cache next episode (S${sPad}E${ePad}) as well? Click this card so your next episode link is ready.`,
+    url: triggerUrl,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
@@ -437,6 +473,7 @@ export default {
       "cache-status",
       "search-title",
       "warm",
+      "cache-next",
       "evict",
       "evict-all",
     ]);
@@ -519,6 +556,75 @@ export default {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
+        },
+      });
+    }
+
+    // Triggered when user taps the "Cache Next Episode" card inside Stremio / Nuvio
+    if (rest[0] === "cache-next" && rest.length >= 2) {
+      const rawNextId = decodeURIComponent(
+        rest.slice(1).join("/").replace(/\.json$/i, "")
+      );
+      const { baseId, season, episode } = parseMediaParams(rawNextId);
+
+      if (cookie && baseId && season && episode) {
+        const bgJob = (async () => {
+          const resolved = await resolveTmdbForRequest(baseId, "series");
+          if (!resolved?.tmdbId) return;
+
+          const canonicalSlug = buildCanonicalSlug(
+            "series",
+            resolved.tmdbId,
+            season,
+            episode
+          );
+          const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
+          const already = await readCanonicalCache(env, keyInfo);
+          if (already) return;
+
+          const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
+            resolved.tmdbId,
+            "tv",
+            season,
+            episode,
+            cookie,
+            config.ossGroup || null,
+            resolved
+          );
+
+          const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
+          const displayYear = mediaInfo?.year || resolved.year || "";
+
+          scheduleBackgroundCacheWrite({
+            env,
+            config,
+            mediaType: "series",
+            tmdbId: resolved.tmdbId,
+            season,
+            episode,
+            rawStreams,
+            displayTitle,
+            displayYear,
+            cHash,
+            keyInfo,
+            canonicalSlug,
+            ctx,
+          });
+        })();
+
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(bgJob);
+        } else {
+          await bgJob;
+        }
+      }
+
+      // Return 204 No Content so video players exit immediately without opening a playback error screen
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...CORS_HEADERS,
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -643,9 +749,25 @@ export default {
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
 
+      const nextEpCard =
+        mediaType === "series" && season && episode
+          ? await buildNextEpisodeActionCard({
+              env,
+              origin: url.origin,
+              configSegment,
+              cHash,
+              tmdbId: resolved.tmdbId,
+              season,
+              episode,
+            })
+          : null;
+
       const cachedHit = await readCanonicalCache(env, keyInfo);
       if (cachedHit) {
-        return new Response(JSON.stringify({ streams: cachedHit.streams }), {
+        const outStreams = nextEpCard
+          ? [nextEpCard, ...cachedHit.streams]
+          : cachedHit.streams;
+        return new Response(JSON.stringify({ streams: outStreams }), {
           headers: {
             ...CORS_HEADERS,
             "Content-Type": "application/json; charset=utf-8",
@@ -688,7 +810,12 @@ export default {
         toStremioStream(s, config, false)
       );
 
-      return new Response(JSON.stringify({ streams: normalShowboxStreams }), {
+      const outStreams =
+        nextEpCard && normalShowboxStreams.length > 0
+          ? [nextEpCard, ...normalShowboxStreams]
+          : normalShowboxStreams;
+
+      return new Response(JSON.stringify({ streams: outStreams }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
