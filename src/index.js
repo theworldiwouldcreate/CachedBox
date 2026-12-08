@@ -35,10 +35,11 @@ async function hashCookie(cookie = "") {
 }
 
 function toStremioStream(raw, config) {
+  const label = String(config.addonName || config.n || "").trim();
   const formatted = formatStream(
     raw,
     "Stream",
-    config.addonName || config.n || "",
+    label,
     config.formatter || config.f || "pawplay"
   );
   return {
@@ -46,7 +47,7 @@ function toStremioStream(raw, config) {
     title: formatted.title,
     url: raw.url,
     ...(raw.headers
-      ? { behaviorHints: { notWebReady: true, proxyHeaders: { request: raw.headers } } }
+      ? { behaviorHints: { proxyHeaders: { request: raw.headers } } }
       : {}),
   };
 }
@@ -54,13 +55,17 @@ function toStremioStream(raw, config) {
 function buildManifest(config) {
   const ttl = Number(config.ttlMinutes) || 20;
   const capGB = Math.min(Number(config.maxCacheGB) || 5, 10);
-  const label = config.addonName || config.n || "";
-  const suffix = label ? ` (${label})` : "";
+  const customName = String(config.addonName || config.n || "").trim();
+  const displayName = customName ? `CachedBox (${customName})` : "CachedBox";
+  const safeId = customName
+    ? customName.toLowerCase().replace(/[^a-z0-9]/g, "")
+    : "default";
+
   return {
-    id: "org.theworldiwouldcreate.cachedbox",
-    version: "1.0.0",
-    name: `CachedBox${suffix}`,
-    description: `Edge-cached Showbox streams (${ttl}m TTL, ≤${capGB}GB cache cap).`,
+    id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
+    version: "1.0.1",
+    name: displayName,
+    description: `Edge-cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cache cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
@@ -85,7 +90,7 @@ export default {
 
     let configSegment = "default";
     let rest = parts;
-    if (parts[0] !== "manifest.json" && parts[0] !== "stream") {
+    if (parts[0] !== "manifest.json" && parts[0] !== "stream" && parts[0] !== "debug") {
       configSegment = parts[0];
       rest = parts.slice(1);
     }
@@ -103,6 +108,42 @@ export default {
           "Content-Type": "application/json; charset=utf-8",
         },
       });
+    }
+
+    if (rest[0] === "debug" && rest.length >= 3) {
+      const mediaType = rest[1];
+      const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
+      const idParts = rawId.split(":");
+      const baseId = rawId.startsWith("tmdb:") ? `${idParts[0]}:${idParts[1]}` : idParts[0];
+      const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
+      const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
+      const cookie = String(config.uiCookie || config.t || "").trim();
+      const tmdbId = await resolveTmdbId(baseId, mediaType);
+      const nuvioType = mediaType === "series" ? "tv" : "movie";
+      const rawStreams = tmdbId && cookie
+        ? await getShowboxStreams(
+            tmdbId,
+            nuvioType,
+            season ? Number(season) : null,
+            episode ? Number(episode) : null,
+            cookie
+          )
+        : [];
+      return new Response(
+        JSON.stringify(
+          {
+            hasCookie: Boolean(cookie),
+            mediaType,
+            rawId,
+            tmdbId,
+            rawStreamCount: rawStreams.length,
+            sample: rawStreams.slice(0, 2),
+          },
+          null,
+          2
+        ),
+        { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
+      );
     }
 
     if (rest[0] === "stream" && rest.length >= 3) {
@@ -129,7 +170,6 @@ export default {
       const cookie = String(config.uiCookie || config.t || "").trim();
       const cHash = await hashCookie(cookie);
 
-      // Shared across Stremio & Nuvio when content, cookie, and cache rules match
       const cacheKey = new Request(
         `https://cache.cachedbox.internal/v1/streams?type=${encodeURIComponent(
           mediaType
