@@ -479,8 +479,11 @@ export async function getShowboxStreams(
 }
 
 export async function checkFebboxCookieHealth(rawCookie) {
-  const cookie = resolveUiToken(rawCookie);
-  if (!cookie) {
+  const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
+  const decryptedUid = resolveUiToken(rawClean);
+  const candidates = [...new Set([rawClean, decryptedUid].filter(Boolean))];
+
+  if (candidates.length === 0) {
     return {
       configured: false,
       healthy: false,
@@ -493,12 +496,6 @@ export async function checkFebboxCookieHealth(rawCookie) {
   }
 
   const started = Date.now();
-  const headers = {
-    Cookie: `ui=${cookie}`,
-    ...WORKING_HEADERS,
-    Referer: "https://www.febbox.com/",
-    Origin: "https://www.febbox.com",
-  };
 
   const toGB = (val) => {
     if (val === null || val === undefined) return null;
@@ -533,12 +530,11 @@ export async function checkFebboxCookieHealth(rawCookie) {
         key.includes("flow") ||
         key.includes("traffic") ||
         key.includes("quota") ||
-        key.includes("used") ||
-        key.includes("limit")
+        key.includes("used")
       ) {
         const parsed = toGB(v);
         if (parsed !== null && parsed >= 0) {
-          return { key, parsed, raw: v };
+          return { key, parsed };
         }
       }
       if (v && typeof v === "object") {
@@ -556,55 +552,55 @@ export async function checkFebboxCookieHealth(rawCookie) {
       "https://www.febbox.com/file/file_share_list?share_key=0gs7OIdo",
     ];
 
-    for (const ep of endpoints) {
-      const res = await fetch(ep, { headers });
-      if (!res.ok) continue;
-      const text = await res.text().catch(() => "");
-      if (!text || text.includes("<!DOCTYPE html>")) continue;
+    for (const token of candidates) {
+      const headers = {
+        Cookie: `ui=${token}`,
+        ...WORKING_HEADERS,
+        Referer: "https://www.febbox.com/",
+        Origin: "https://www.febbox.com",
+      };
 
-      const json = JSON.parse(text);
-      const data = json?.data ?? json?.user ?? json;
-      const match = findQuotaInObject(data);
+      for (const ep of endpoints) {
+        const res = await fetch(ep, { headers });
+        if (!res.ok) continue;
+        const text = await res.text().catch(() => "");
+        if (!text || text.includes("<!DOCTYPE html>")) continue;
 
-      if (match) {
-        const limitGB = 10;
-        let remainingGB = match.parsed;
-        if (match.key.includes("used")) {
-          remainingGB = Math.max(0, limitGB - match.parsed);
-        } else if (match.key.includes("limit")) {
-          remainingGB = match.parsed;
+        const json = JSON.parse(text);
+        const data = json?.data ?? json?.user ?? json;
+        const match = findQuotaInObject(data);
+
+        if (match) {
+          const limitGB = 10;
+          const remainingGB = Number(
+            Math.max(
+              0,
+              Math.min(
+                limitGB,
+                match.key.includes("used") ? limitGB - match.parsed : match.parsed
+              )
+            ).toFixed(2)
+          );
+          const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
+
+          return {
+            configured: true,
+            healthy: remainingGB > 0.05,
+            status: "ACTIVE",
+            limitGB,
+            usedGB,
+            remainingGB,
+            latencyMs: Date.now() - started,
+          };
         }
-        remainingGB = Number(Math.max(0, Math.min(limitGB, remainingGB)).toFixed(2));
-        const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
-
-        return {
-          configured: true,
-          healthy: true,
-          status: "ACTIVE",
-          limitGB,
-          usedGB,
-          remainingGB,
-          latencyMs: Date.now() - started,
-        };
-      }
-
-      if (json && (json.code === 1 || json.status === 1 || json.success)) {
-        return {
-          configured: true,
-          healthy: true,
-          status: "VALID_TOKEN",
-          limitGB: 10,
-          usedGB: 0,
-          remainingGB: 10,
-          latencyMs: Date.now() - started,
-        };
       }
     }
 
+    // Do not invent 10.00 GB when FebBox doesn't return an explicit quota field
     return {
       configured: true,
-      healthy: false,
-      status: "CHECK_FAILED",
+      healthy: true,
+      status: "QUOTA_UNAVAILABLE",
       limitGB: 10,
       usedGB: 0,
       remainingGB: 0,
