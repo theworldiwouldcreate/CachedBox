@@ -21,7 +21,16 @@ export function parseSizeGB(stream) {
 }
 
 export function getQualityLabel(stream) {
-  const hay = `${stream?.quality || ""} ${stream?.title || ""} ${stream?.name || ""}`.toUpperCase();
+  const hay = [
+    stream?.quality,
+    stream?.name,
+    stream?.title,
+    stream?.url,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase();
+
   if (/\b(ORG|ORIGINAL)\b/.test(hay)) return "ORG";
   if (/\b(4K|2160P|UHD)\b/.test(hay)) return "4K";
   if (/\b(1440P|2K|QHD)\b/.test(hay)) return "1440P";
@@ -33,12 +42,18 @@ export function getQualityLabel(stream) {
 }
 
 function isHlsStream(stream) {
-  const hay = `${stream?.url || ""} ${stream?.title || ""} ${stream?.name || ""}`.toUpperCase();
+  const hay = [stream?.url, stream?.title, stream?.name]
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase();
   return hay.includes(".M3U8") || hay.includes("HLS");
 }
 
 function hasHdr(stream) {
-  const hay = `${stream?.title || ""} ${stream?.name || ""}`.toUpperCase();
+  const hay = [stream?.title, stream?.name]
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase();
   return /\b(HDR|HDR10|DOVI|DOLBY VISION|DV)\b/.test(hay);
 }
 
@@ -85,9 +100,14 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
         .filter((s) => getQualityLabel(s) === "1080P" && withinCap(s, maxCapGB))
         .sort(bySizeAsc)[0];
 
-    const p720 = valid
-      .filter((s) => getQualityLabel(s) === "720P" && withinCap(s, maxCapGB))
-      .sort(bySizeAsc)[0];
+    const hls720 = valid.find(
+      (s) => getQualityLabel(s) === "720P" && isHlsStream(s) && withinCap(s, maxCapGB)
+    );
+    const p720 =
+      hls720 ||
+      valid
+        .filter((s) => getQualityLabel(s) === "720P" && withinCap(s, maxCapGB))
+        .sort(bySizeAsc)[0];
 
     const size1080 = p1080 ? parseSizeGB(p1080) : null;
 
@@ -105,15 +125,15 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
             .sort(bySizeAsc)[0]
         : null;
 
-    // 1. If ORG <= 1080p file size (and within cap), cache ONLY that ORG link
+    // 1. If ORG <= 1080p size (and within cap), cache ONLY that ORG link
     if (qualifyingOrg) {
       return [qualifyingOrg];
     }
 
-    // 2. If ORG is bigger (or absent), drop ORG & 360p and cache only 1080p and 720p
+    // 2. Otherwise drop ORG and 360p; cache 720p and 1080p
     const picks = [];
-    if (p1080) picks.push(p1080);
     if (p720) picks.push(p720);
+    if (p1080 && !picks.some((x) => x.url === p1080.url)) picks.push(p1080);
 
     if (picks.length === 0) {
       const fallback = valid.filter((s) => withinCap(s, maxCapGB)).sort(bySizeAsc)[0];
