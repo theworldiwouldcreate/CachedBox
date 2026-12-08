@@ -41,12 +41,13 @@ async function hashCookie(cookie = "") {
 }
 
 function parseMediaParams(rawId) {
-  const idParts = rawId.split(":");
-  const baseId = rawId.startsWith("tmdb:")
+  const clean = decodeURIComponent(String(rawId || "")).trim();
+  const idParts = clean.split(":");
+  const baseId = clean.startsWith("tmdb:")
     ? `${idParts[0]}:${idParts[1]}`
     : idParts[0];
-  const season = rawId.startsWith("tmdb:") ? idParts[2] : idParts[1];
-  const episode = rawId.startsWith("tmdb:") ? idParts[3] : idParts[2];
+  const season = clean.startsWith("tmdb:") ? idParts[2] : idParts[1];
+  const episode = clean.startsWith("tmdb:") ? idParts[3] : idParts[2];
   return {
     baseId,
     season: season ? Number(season) : null,
@@ -54,12 +55,20 @@ function parseMediaParams(rawId) {
   };
 }
 
-function buildCacheKey({ mediaType, rawId, cHash, maxCacheGB, episodeOrgMaxGB }) {
+// Canonical ID so tt0460649:1:6 (Stremio) and tmdb:1100:1:6 (Nuvio) share the EXACT same cache key
+function buildCanonicalId(tmdbId, mediaType, season, episode) {
+  if (mediaType === "series" && season && episode) {
+    return `tmdb:${tmdbId}:${season}:${episode}`;
+  }
+  return `tmdb:${tmdbId}`;
+}
+
+function buildCacheKey({ mediaType, canonicalId, cHash, maxCacheGB, episodeOrgMaxGB }) {
   return new Request(
-    `https://cache.cachedbox.internal/v8/streams?type=${encodeURIComponent(
+    `https://cache.cachedbox.internal/v9/streams?type=${encodeURIComponent(
       mediaType
     )}&id=${encodeURIComponent(
-      rawId
+      canonicalId
     )}&c=${cHash}&cap=${maxCacheGB}&eorg=${episodeOrgMaxGB}`
   );
 }
@@ -94,9 +103,9 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.3.0",
+    version: "1.4.0",
     name: displayName,
-    description: `Cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
+    description: `Cross-app cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
@@ -106,10 +115,55 @@ function buildManifest(config) {
   };
 }
 
-async function saveIndexEntry(env, cHash, entry) {
+async function readSharedCache(env, cacheKey) {
+  // 1. Fast edge PoP cache
+  const edgeHit = await caches.default.match(cacheKey);
+  if (edgeHit) {
+    const parsed = await edgeHit.clone().json().catch(() => null);
+    if (parsed && Array.isArray(parsed.streams) && parsed.streams.length > 0) {
+      if (!parsed.expiresAt || Number(parsed.expiresAt) > Date.now()) {
+        return { streams: parsed.streams, source: "EDGE_HIT" };
+      }
+    }
+  }
+
+  // 2. Cross-PoP KV fallback (so Stremio PoP -> Nuvio PoP still hits in ~20ms)
+  if (env?.CACHE_INDEX && typeof env.CACHE_INDEX.get === "function") {
+    try {
+      const kvData = await env.CACHE_INDEX.get(`data:${cacheKey.url}`, { type: "json" });
+      if (kvData && Array.isArray(kvData.streams) && kvData.streams.length > 0) {
+        const remainingSec = Math.floor((Number(kvData.expiresAt) - Date.now()) / 1000);
+        if (remainingSec > 0) {
+          // Hydrate local edge PoP cache too
+          await caches.default.put(
+            cacheKey,
+            new Response(JSON.stringify(kvData), {
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": `public, max-age=${remainingSec}`,
+              },
+            })
+          );
+          return { streams: kvData.streams, source: "KV_HIT" };
+        }
+      }
+    } catch {
+      // Ignore KV read error
+    }
+  }
+
+  return null;
+}
+
+async function saveIndexEntry(env, cHash, entry, payloadObj, ttlSec) {
   localFallbackIndex.set(entry.cacheUrl, { ...entry, cHash });
   if (!env?.CACHE_INDEX || typeof env.CACHE_INDEX.get !== "function") return;
   try {
+    // Store the actual cached streams payload for cross-app / cross-PoP instant hits
+    await env.CACHE_INDEX.put(`data:${entry.cacheUrl}`, JSON.stringify(payloadObj), {
+      expirationTtl: Math.max(60, ttlSec),
+    });
+
     const kvKey = `idx:${cHash}`;
     const raw = await env.CACHE_INDEX.get(kvKey, { type: "json" });
     const list = Array.isArray(raw) ? raw : [];
@@ -150,13 +204,6 @@ async function getActiveCachedEntries(env, cHash) {
     const remainingMs = Number(meta.expiresAt) - now;
     if (!meta.cacheUrl || remainingMs <= 0) continue;
 
-    const hit = await caches.default.match(new Request(meta.cacheUrl));
-    if (!hit) continue;
-
-    const body = await hit.clone().json().catch(() => ({}));
-    const streams = Array.isArray(body.streams) ? body.streams : [];
-    if (streams.length === 0) continue;
-
     active.push({
       mediaType: meta.mediaType,
       id: meta.rawId,
@@ -164,7 +211,7 @@ async function getActiveCachedEntries(env, cHash) {
       year: meta.year || "",
       season: meta.season || null,
       episode: meta.episode || null,
-      streamCount: streams.length,
+      streamCount: meta.streamCount || 1,
       expiresAt: Number(meta.expiresAt),
       remainingSec: Math.max(1, Math.floor(remainingMs / 1000)),
     });
@@ -181,6 +228,7 @@ async function populateCacheForTitle({
   rawId,
   customTitle = "",
   customYear = null,
+  resolvedPre = null,
   cacheKey,
   ctx,
 }) {
@@ -197,16 +245,29 @@ async function populateCacheForTitle({
   const cookie = String(config.uiCookie || config.t || "").trim();
   const cHash = await hashCookie(cookie);
 
-  const resolved = await resolveMediaByIdOrTitle({
-    rawId: baseId,
-    title: customTitle,
-    year: customYear,
-    stremioType: mediaType,
-  });
+  const resolved =
+    resolvedPre ||
+    (await resolveMediaByIdOrTitle({
+      rawId: baseId,
+      title: customTitle,
+      year: customYear,
+      stremioType: mediaType,
+    }));
 
   if (!resolved?.tmdbId || !cookie) {
     return { cachedCount: 0, rawCount: 0, streams: [], title: customTitle || rawId };
   }
+
+  const canonicalId = buildCanonicalId(resolved.tmdbId, mediaType, season, episode);
+  const finalCacheKey =
+    cacheKey ||
+    buildCacheKey({
+      mediaType,
+      canonicalId,
+      cHash,
+      maxCacheGB,
+      episodeOrgMaxGB,
+    });
 
   const nuvioType = mediaType === "series" ? "tv" : "movie";
   const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
@@ -233,31 +294,41 @@ async function populateCacheForTitle({
   if (cachedStreams.length > 0) {
     const ttlSec = ttlMinutes * 60;
     const expiresAt = Date.now() + ttlSec * 1000;
-    const toCache = new Response(
-      JSON.stringify({ streams: cachedStreams, expiresAt, title: displayTitle }),
-      {
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": `public, max-age=${ttlSec}`,
-        },
-      }
-    );
-
-    const indexWork = saveIndexEntry(env, cHash, {
-      mediaType,
-      rawId,
-      title: displayTitle,
-      year: displayYear,
-      season,
-      episode,
+    const payloadObj = {
+      streams: cachedStreams,
       expiresAt,
-      cacheUrl: cacheKey.url,
+      title: displayTitle,
+    };
+
+    const toCache = new Response(JSON.stringify(payloadObj), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": `public, max-age=${ttlSec}`,
+      },
     });
 
+    const indexWork = saveIndexEntry(
+      env,
+      cHash,
+      {
+        mediaType,
+        rawId: canonicalId,
+        title: displayTitle,
+        year: displayYear,
+        season,
+        episode,
+        streamCount: cachedStreams.length,
+        expiresAt,
+        cacheUrl: finalCacheKey.url,
+      },
+      payloadObj,
+      ttlSec
+    );
+
     if (ctx && typeof ctx.waitUntil === "function") {
-      ctx.waitUntil(Promise.all([caches.default.put(cacheKey, toCache), indexWork]));
+      ctx.waitUntil(Promise.all([caches.default.put(finalCacheKey, toCache), indexWork]));
     } else {
-      await Promise.all([caches.default.put(cacheKey, toCache), indexWork]);
+      await Promise.all([caches.default.put(finalCacheKey, toCache), indexWork]);
     }
   }
 
@@ -354,13 +425,6 @@ export default {
       const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
       const customTitle = url.searchParams.get("title") || "";
       const customYear = url.searchParams.get("year") || null;
-      const cacheKey = buildCacheKey({
-        mediaType,
-        rawId,
-        cHash,
-        maxCacheGB,
-        episodeOrgMaxGB,
-      });
       const result = await populateCacheForTitle({
         env,
         config,
@@ -368,7 +432,6 @@ export default {
         rawId,
         customTitle,
         customYear,
-        cacheKey,
         ctx,
       });
       return new Response(JSON.stringify(result), {
@@ -395,26 +458,63 @@ export default {
         });
       }
 
+      const { baseId, season, episode } = parseMediaParams(rawId);
+
+      // Fast path if client already sent tmdb:ID
+      if (baseId.startsWith("tmdb:")) {
+        const directTmdb = baseId.split(":")[1];
+        const directCanonical = buildCanonicalId(directTmdb, mediaType, season, episode);
+        const directKey = buildCacheKey({
+          mediaType,
+          canonicalId: directCanonical,
+          cHash,
+          maxCacheGB,
+          episodeOrgMaxGB,
+        });
+        const directHit = await readSharedCache(env, directKey);
+        if (directHit) {
+          return new Response(JSON.stringify({ streams: directHit.streams }), {
+            headers: {
+              ...CORS_HEADERS,
+              "Content-Type": "application/json; charset=utf-8",
+              "X-CachedBox": directHit.source,
+            },
+          });
+        }
+      }
+
+      // Resolve tt... -> tmdbId so Stremio and Nuvio hit the exact same canonical cache key
+      const resolved = await resolveMediaByIdOrTitle({
+        rawId: baseId,
+        stremioType: mediaType,
+      });
+
+      if (!resolved?.tmdbId) {
+        return new Response(JSON.stringify({ streams: [] }), {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
+            "X-CachedBox": "MISS",
+          },
+        });
+      }
+
+      const canonicalId = buildCanonicalId(resolved.tmdbId, mediaType, season, episode);
       const cacheKey = buildCacheKey({
         mediaType,
-        rawId,
+        canonicalId,
         cHash,
         maxCacheGB,
         episodeOrgMaxGB,
       });
 
-      const cache = caches.default;
-      const cachedRes = await cache.match(cacheKey);
-
-      if (cachedRes) {
-        const parsed = await cachedRes.clone().json().catch(() => ({ streams: [] }));
-        const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
-        return new Response(JSON.stringify({ streams }), {
-          status: 200,
+      const sharedHit = await readSharedCache(env, cacheKey);
+      if (sharedHit) {
+        return new Response(JSON.stringify({ streams: sharedHit.streams }), {
           headers: {
             ...CORS_HEADERS,
             "Content-Type": "application/json; charset=utf-8",
-            "X-CachedBox": "HIT",
+            "X-CachedBox": sharedHit.source,
           },
         });
       }
@@ -424,16 +524,16 @@ export default {
         config,
         mediaType,
         rawId,
+        resolvedPre: resolved,
         cacheKey,
         ctx,
       });
-      const cachedOnlyStreams = result.streams || [];
 
-      return new Response(JSON.stringify({ streams: cachedOnlyStreams }), {
+      return new Response(JSON.stringify({ streams: result.streams || [] }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
-          "X-CachedBox": cachedOnlyStreams.length > 0 ? "CACHED" : "MISS",
+          "X-CachedBox": (result.streams || []).length > 0 ? "CACHED" : "MISS",
         },
       });
     }
