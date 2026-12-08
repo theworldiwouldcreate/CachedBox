@@ -255,7 +255,6 @@
       background: rgba(25, 167, 255, 0.12);
     }
 
-    /* Preset Option Pill Boxes (replaces touch-sensitive sliders) */
     .pill-group {
       display: flex;
       flex-wrap: wrap;
@@ -275,11 +274,6 @@
       font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s var(--spring), border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .choice-pill:active {
-      transform: scale(0.95);
     }
 
     .choice-pill.active {
@@ -289,7 +283,6 @@
       box-shadow: 0 0 0 1px var(--cyan);
     }
 
-    /* Profile Chips */
     .profile-strip {
       display: flex;
       flex-wrap: wrap;
@@ -433,7 +426,6 @@
       box-shadow: none;
     }
 
-    /* Cinemeta-Style Title Grid */
     .catalog-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -477,7 +469,6 @@
       color: var(--muted);
     }
 
-    /* Cached Items List */
     .cached-list {
       display: grid;
       gap: 10px;
@@ -530,7 +521,6 @@
       white-space: nowrap;
     }
 
-    /* Bottom Navigation Bar */
     .bottom-nav {
       position: fixed;
       left: 50%;
@@ -601,7 +591,6 @@
             <span class="badge-chip" id="activeProfileBadge">NO PROFILE</span>
           </div>
 
-          <!-- Saved Profiles + Quick 4-digit PIN Switcher -->
           <div class="profile-strip" id="profileStrip"></div>
 
           <div class="input-row">
@@ -611,12 +600,13 @@
               type="text"
               inputmode="numeric"
               maxlength="6"
-              placeholder="Enter PIN (e.g. 1122)"
-              style="max-width: 170px;"
+              placeholder="PIN (e.g. 1122)"
+              style="max-width: 150px;"
             />
             <button class="mini-btn" id="unlockPinBtn" type="button">Load PIN</button>
-            <button class="mini-btn" id="exportProfilesBtn" type="button">Export JSON</button>
-            <button class="mini-btn" id="importProfilesBtn" type="button">Import JSON</button>
+            <button class="mini-btn" id="exportProfilesBtn" type="button">Download JSON</button>
+            <label class="mini-btn" for="importFileInput" style="cursor:pointer;">Upload JSON</label>
+            <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
           </div>
 
           <div class="input-row">
@@ -644,19 +634,18 @@
               type="text"
               inputmode="numeric"
               maxlength="6"
-              placeholder="Assign PIN (e.g. 1122)"
-              style="max-width: 170px;"
+              placeholder="PIN (e.g. 1122)"
+              style="max-width: 140px;"
             />
             <button class="mini-btn accent" id="saveProfileBtn" type="button">Save Profile</button>
             <button class="mini-btn danger" id="deleteProfileBtn" type="button">Delete</button>
           </div>
 
           <div id="cookieStatus" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;">
-            Paste your FebBox ui cookie or tap a saved profile above.
+            Paste a FebBox ui cookie or tap a saved profile above.
           </div>
         </section>
 
-        <!-- Preset Pill Boxes (Zero Accidental Scroll Drag) -->
         <section class="tile">
           <div class="tile-head">
             <span>Cache Window (TTL)</span>
@@ -820,7 +809,6 @@
     </main>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR -->
   <nav class="bottom-nav" aria-label="Primary Sections">
     <button class="nav-btn active" data-page="page-config" type="button">Config</button>
     <button class="nav-btn" data-page="page-search" type="button">Search</button>
@@ -829,8 +817,8 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const STORAGE_KEY = "cachedbox_profiles_v1";
-    const ACTIVE_KEY = "cachedbox_active_profile_v1";
+    const STORAGE_KEY = "cachedbox_profiles_v2";
+    const ACTIVE_KEY = "cachedbox_active_profile_v2";
 
     let state = {
       ttlMinutes: 20,
@@ -849,11 +837,12 @@
         const parsed = raw ? JSON.parse(raw) : [];
         profiles = Array.isArray(parsed) ? parsed : [];
         const activeId = localStorage.getItem(ACTIVE_KEY);
-        if (activeId) {
-          const found = profiles.find((p) => p.id === activeId);
-          if (found) applyProfile(found, false);
-        } else if (profiles.length > 0) {
-          applyProfile(profiles[0], false);
+        const found =
+          (activeId && profiles.find((p) => p.id === activeId)) ||
+          profiles[0] ||
+          null;
+        if (found) {
+          applyProfile(found, false);
         }
       } catch {
         profiles = [];
@@ -861,9 +850,15 @@
     }
 
     function persistProfiles() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-      if (state.activeProfileId) {
-        localStorage.setItem(ACTIVE_KEY, state.activeProfileId);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+        if (state.activeProfileId) {
+          localStorage.setItem(ACTIVE_KEY, state.activeProfileId);
+        } else {
+          localStorage.removeItem(ACTIVE_KEY);
+        }
+      } catch {
+        // Ignore storage errors in restricted modes
       }
     }
 
@@ -895,17 +890,18 @@
       persistProfiles();
       renderProfileStrip();
       updateAll();
+
       if (announce) {
         $("cookieStatus").style.color = "var(--cyan)";
-        $("cookieStatus").textContent = `Loaded profile "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}.`;
+        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}.`;
       }
     }
 
     function renderProfileStrip() {
       const strip = $("profileStrip");
       if (profiles.length === 0) {
-        strip.innerHTML = `<span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.75;">No saved profiles yet — save one below for 1-tap switching.</span>`;
-        $("activeProfileBadge").textContent = "UNSAVED";
+        strip.innerHTML = `<span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.75;">No saved profiles yet — enter cookie + name + PIN and tap Save Profile.</span>`;
+        $("activeProfileBadge").textContent = "CUSTOM";
         return;
       }
 
@@ -917,7 +913,7 @@
           (p) => `
           <button type="button" class="prof-chip ${p.id === state.activeProfileId ? "active" : ""}" data-prof-id="${p.id}">
             <span>${p.name}</span>
-            ${p.pin ? `<span style="opacity: 0.75;">#${p.pin}</span>` : ""}
+            ${p.pin ? `<span style="opacity: 0.8;">#${p.pin}</span>` : ""}
           </button>
         `
         )
@@ -938,17 +934,30 @@
         $("cookieStatus").textContent = "Paste a FebBox ui cookie before saving a profile.";
         return;
       }
+
       const name =
         $("profileLabel").value.trim() ||
         $("addonName").value.trim() ||
         `Profile ${profiles.length + 1}`;
       const pin = $("profilePin").value.trim().replace(/[^0-9]/g, "").slice(0, 6);
 
-      const existingIdx = profiles.findIndex(
-        (p) => p.id === state.activeProfileId || p.name.toLowerCase() === name.toLowerCase()
-      );
+      // Match by PIN first if user is saving a distinct cookie/profile with a new PIN, otherwise by active ID or name
+      let existingIdx = -1;
+      if (pin) {
+        existingIdx = profiles.findIndex((p) => p.pin === pin);
+      }
+      if (existingIdx < 0 && state.activeProfileId) {
+        const current = profiles.find((p) => p.id === state.activeProfileId);
+        if (current && current.uiCookie === rawCookie) {
+          existingIdx = profiles.findIndex((p) => p.id === state.activeProfileId);
+        }
+      }
+      if (existingIdx < 0) {
+        existingIdx = profiles.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+      }
+
       const record = {
-        id: existingIdx >= 0 ? profiles[existingIdx].id : `prof_${Date.now()}`,
+        id: existingIdx >= 0 ? profiles[existingIdx].id : `prof_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         pin,
         uiCookie: rawCookie,
@@ -969,9 +978,10 @@
       if (!state.activeProfileId) return;
       profiles = profiles.filter((p) => p.id !== state.activeProfileId);
       state.activeProfileId = profiles[0]?.id || null;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-      if (profiles[0]) applyProfile(profiles[0], true);
-      else {
+      persistProfiles();
+      if (profiles[0]) {
+        applyProfile(profiles[0], true);
+      } else {
         $("uiCookie").value = "";
         $("profileLabel").value = "";
         $("profilePin").value = "";
@@ -983,46 +993,68 @@
     $("unlockPinBtn").addEventListener("click", () => {
       const pin = $("pinUnlockInput").value.trim();
       if (!pin) return;
-      const match = profiles.find((p) => p.pin === pin);
+      const match = profiles.find((p) => String(p.pin || "").trim() === pin);
       if (match) {
         $("pinUnlockInput").value = "";
         applyProfile(match, true);
       } else {
         $("cookieStatus").style.color = "var(--red)";
-        $("cookieStatus").textContent = `No saved profile matches PIN "${pin}".`;
+        $("cookieStatus").textContent = `No saved profile has PIN "${pin}".`;
       }
     });
 
-    $("exportProfilesBtn").addEventListener("click", async () => {
-      const payload = JSON.stringify({ version: 1, profiles }, null, 2);
-      await navigator.clipboard.writeText(payload).catch(() => {});
-      const blob = new Blob([payload], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "cachedbox-profiles.json";
-      a.click();
-      $("cookieStatus").style.color = "var(--green)";
-      $("cookieStatus").textContent = "Exported cachedbox-profiles.json & copied backup to clipboard.";
+    $("pinUnlockInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("unlockPinBtn").click();
     });
 
-    $("importProfilesBtn").addEventListener("click", () => {
-      const pasted = prompt("Paste your exported CachedBox profiles JSON:");
-      if (!pasted) return;
+    $("exportProfilesBtn").addEventListener("click", () => {
+      const payload = JSON.stringify({ version: 2, profiles }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cachedbox-profiles.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $("cookieStatus").style.color = "var(--green)";
+      $("cookieStatus").textContent = "Downloaded cachedbox-profiles.json file.";
+    });
+
+    // Real file upload handler for JSON backup files
+    $("importFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
       try {
-        const parsed = JSON.parse(pasted);
+        const text = await file.text();
+        const parsed = JSON.parse(text);
         const imported = Array.isArray(parsed) ? parsed : parsed.profiles;
-        if (!Array.isArray(imported) || imported.length === 0) throw new Error("Empty");
-        profiles = imported;
-        applyProfile(profiles[0], true);
+        if (!Array.isArray(imported) || imported.length === 0) {
+          throw new Error("No profiles in file");
+        }
+        profiles = imported.map((item, idx) => ({
+          id: item.id || `imp_${Date.now()}_${idx}`,
+          name: item.name || `Profile ${idx + 1}`,
+          pin: String(item.pin || "").replace(/[^0-9]/g, "").slice(0, 6),
+          uiCookie: String(item.uiCookie || "").trim().replace(/^ui=/i, ""),
+          addonName: item.addonName || item.name || "",
+          ttlMinutes: Number(item.ttlMinutes) || 20,
+          maxCacheGB: Number(item.maxCacheGB) || 5,
+          episodeOrgMaxGB: Number(item.episodeOrgMaxGB) || 3,
+          formatter: item.formatter || "pawplay",
+        }));
+        applyProfile(profiles[0], false);
         $("cookieStatus").style.color = "var(--green)";
-        $("cookieStatus").textContent = `Imported ${profiles.length} profile(s) successfully.`;
+        $("cookieStatus").textContent = `Uploaded & loaded ${profiles.length} profile(s) from ${file.name}.`;
       } catch {
         $("cookieStatus").style.color = "var(--red)";
-        $("cookieStatus").textContent = "Invalid JSON backup.";
+        $("cookieStatus").textContent = "Could not import file — make sure it is a valid CachedBox JSON file.";
+      } finally {
+        e.target.value = "";
       }
     });
 
-    // Bottom navigation switching
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest(".nav-btn");
       if (!btn) return;
@@ -1054,7 +1086,6 @@
       $("toggleVisBtn").textContent = hidden ? "Hide" : "Show";
     });
 
-    // Pill group listeners
     $("ttlPills").addEventListener("click", (e) => {
       const pill = e.target.closest(".choice-pill");
       if (!pill) return;
@@ -1289,18 +1320,23 @@
       $("cachedCount").textContent = `${live.length} ITEM${live.length === 1 ? "" : "S"}`;
 
       if (live.length === 0) {
-        $("cachedList").innerHTML = `<div class="cached-id">No active cached items right now. Open a title or cache one from Search.</div>`;
+        $("cachedList").innerHTML = `<div class="cached-id">No active cached items right now for this cookie.</div>`;
         return;
       }
 
       $("cachedList").innerHTML = live
         .map((item) => {
-          const isSeries = item.mediaType === "series" && item.season && item.episode;
+          const slugParts = String(item.canonicalSlug || "").split(":");
+          const resolvedTmdb = item.tmdbId || (slugParts[1] === "tmdb" ? slugParts[2] : "");
+          const resolvedSeason = item.season || (slugParts[0] === "series" ? Number(slugParts[3]) : null);
+          const resolvedEp = item.episode || (slugParts[0] === "series" ? Number(slugParts[4]) : null);
+          const isSeries = item.mediaType === "series" && resolvedTmdb && resolvedSeason && resolvedEp;
+
           const epTag = isSeries
-            ? ` S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
+            ? ` S${String(resolvedSeason).padStart(2, "0")}E${String(resolvedEp).padStart(2, "0")}`
             : "";
-          const nextEp = isSeries ? Number(item.episode) + 1 : null;
-          const nextSlugId = isSeries ? `tmdb:${item.tmdbId}:${item.season}:${nextEp}` : "";
+          const nextEp = isSeries ? Number(resolvedEp) + 1 : null;
+          const nextSlugId = isSeries ? `tmdb:${resolvedTmdb}:${resolvedSeason}:${nextEp}` : "";
 
           return `
             <div class="cached-row">
@@ -1320,7 +1356,7 @@
                         data-next-id="${nextSlugId}"
                         data-next-title="${encodeURIComponent(item.title)}"
                         data-next-year="${item.year || ""}"
-                      >+ Next Ep (S${String(item.season).padStart(2, "0")}E${String(nextEp).padStart(2, "0")})</button>`
+                      >+ Next Ep (S${String(resolvedSeason).padStart(2, "0")}E${String(nextEp).padStart(2, "0")})</button>`
                     : ""
                 }
                 <button type="button" class="mini-btn danger" data-evict-slug="${item.canonicalSlug}">Delete</button>
@@ -1379,9 +1415,20 @@
       }
     }
 
-    ["uiCookie", "addonName"].forEach((id) => {
-      $(id).addEventListener("input", updateAll, { passive: true });
+    // Typing a new cookie immediately updates active config & detaches stale active profile highlight
+    $("uiCookie").addEventListener("input", () => {
+      const currentVal = $("uiCookie").value.trim().replace(/^ui=/i, "");
+      const matchingProf = profiles.find((p) => p.uiCookie === currentVal);
+      state.activeProfileId = matchingProf ? matchingProf.id : null;
+      persistProfiles();
+      renderProfileStrip();
+      updateAll();
+      if ($("page-cached").classList.contains("active")) {
+        loadCachedItems();
+      }
     });
+
+    $("addonName").addEventListener("input", updateAll, { passive: true });
 
     $("copyBtn").addEventListener("click", async () => {
       const text = $("manifestBox").textContent;
