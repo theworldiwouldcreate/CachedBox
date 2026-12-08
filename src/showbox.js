@@ -1,4 +1,8 @@
-import CryptoJS from "crypto-js";
+import Base64 from "crypto-js/enc-base64";
+import Utf8 from "crypto-js/enc-utf8";
+import TripleDES from "crypto-js/tripledes";
+import CBC from "crypto-js/mode-cbc";
+import Pkcs7 from "crypto-js/pad-pkcs7";
 
 const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -18,18 +22,18 @@ function resolveUiToken(rawInput = "") {
   if (rawToken.startsWith("eyJ")) {
     try {
       const normalized = rawToken.replace(/-/g, "+").replace(/_/g, "/");
-      const parsedWords = CryptoJS.enc.Base64.parse(normalized);
-      const decodedStr = parsedWords.toString(CryptoJS.enc.Utf8);
+      const parsedWords = Base64.parse(normalized);
+      const decodedStr = parsedWords.toString(Utf8);
       const parsed = JSON.parse(decodedStr);
       if (parsed && parsed.encrypt_data) {
-        const key = CryptoJS.enc.Utf8.parse("123d6cedf626dy54233aa1w6");
-        const iv = CryptoJS.enc.Utf8.parse("wEiphTn!");
-        const decrypted = CryptoJS.TripleDES.decrypt(parsed.encrypt_data, key, {
+        const key = Utf8.parse("123d6cedf626dy54233aa1w6");
+        const iv = Utf8.parse("wEiphTn!");
+        const decrypted = TripleDES.decrypt(parsed.encrypt_data, key, {
           iv,
-          mode: CryptoJS.mode.CBC,
-          padding: CryptoJS.pad.Pkcs7,
+          mode: CBC,
+          padding: Pkcs7,
         });
-        const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+        const decryptedText = decrypted.toString(Utf8);
         const decryptedJson = JSON.parse(decryptedText);
         if (decryptedJson && decryptedJson.uid) {
           return String(decryptedJson.uid);
@@ -43,7 +47,6 @@ function resolveUiToken(rawInput = "") {
   return rawToken;
 }
 
-// Search TMDB by title (with optional year), with fallback to external ID lookup if needed
 export async function searchTmdbByTitle(query, mediaType = "movie", year = null) {
   const cleanQuery = String(query || "").trim();
   if (!cleanQuery) return [];
@@ -65,7 +68,10 @@ export async function searchTmdbByTitle(query, mediaType = "movie", year = null)
     const data = await resp.json();
     const results = Array.isArray(data?.results) ? data.results : [];
     return results.slice(0, 12).map((item) => {
-      const title = endpoint === "tv" ? item.name || item.original_name : item.title || item.original_title;
+      const title =
+        endpoint === "tv"
+          ? item.name || item.original_name
+          : item.title || item.original_title;
       const dateStr = endpoint === "tv" ? item.first_air_date : item.release_date;
       const releaseYear = dateStr ? String(dateStr).slice(0, 4) : "";
       return {
@@ -73,8 +79,12 @@ export async function searchTmdbByTitle(query, mediaType = "movie", year = null)
         mediaType: endpoint === "tv" ? "series" : "movie",
         title: title || "Untitled",
         year: releaseYear,
-        poster: item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : "",
-        backdrop: item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : "",
+        poster: item.poster_path
+          ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
+          : "",
+        backdrop: item.backdrop_path
+          ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+          : "",
         overview: item.overview || "",
         rating: item.vote_average ? Number(item.vote_average).toFixed(1) : "",
       };
@@ -84,7 +94,12 @@ export async function searchTmdbByTitle(query, mediaType = "movie", year = null)
   }
 }
 
-export async function resolveMediaByIdOrTitle({ rawId = "", title = "", year = null, stremioType = "movie" }) {
+export async function resolveMediaByIdOrTitle({
+  rawId = "",
+  title = "",
+  year = null,
+  stremioType = "movie",
+}) {
   const cleanTitle = String(title || "").trim();
   if (cleanTitle) {
     const hits = await searchTmdbByTitle(cleanTitle, stremioType, year);
@@ -99,7 +114,10 @@ export async function resolveMediaByIdOrTitle({ rawId = "", title = "", year = n
 
   if (rawId && String(rawId).startsWith("tmdb:")) {
     const tmdbId = String(rawId).split(":")[1];
-    const details = await getTMDBDetails(tmdbId, stremioType === "series" ? "tv" : "movie");
+    const details = await getTMDBDetails(
+      tmdbId,
+      stremioType === "series" ? "tv" : "movie"
+    );
     return { tmdbId, ...details };
   }
 
@@ -116,11 +134,15 @@ export async function resolveMediaByIdOrTitle({ rawId = "", title = "", year = n
           endpoint === "tv" ? data.tv_results?.[0] : data.movie_results?.[0];
         if (match) {
           const foundTitle = endpoint === "tv" ? match.name : match.title;
-          const dateStr = endpoint === "tv" ? match.first_air_date : match.release_date;
+          const dateStr =
+            endpoint === "tv" ? match.first_air_date : match.release_date;
           const foundYear = dateStr ? parseInt(dateStr.split("-")[0], 10) : null;
-          // Re-run title search so resolution goes through title search flow
           if (foundTitle) {
-            const byTitle = await searchTmdbByTitle(foundTitle, stremioType, foundYear);
+            const byTitle = await searchTmdbByTitle(
+              foundTitle,
+              stremioType,
+              foundYear
+            );
             if (byTitle.length > 0) {
               return {
                 tmdbId: byTitle[0].tmdbId,
@@ -191,7 +213,8 @@ async function getTMDBDetails(tmdbId, mediaType) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const title = mediaType === "tv" ? data.name : data.title;
-    const releaseDate = mediaType === "tv" ? data.first_air_date : data.release_date;
+    const releaseDate =
+      mediaType === "tv" ? data.first_air_date : data.release_date;
     const year = releaseDate ? parseInt(releaseDate.split("-")[0], 10) : null;
     return { title, year };
   } catch {
@@ -201,7 +224,9 @@ async function getTMDBDetails(tmdbId, mediaType) {
 
 function parseQualityBlocksFromHtml(html = "") {
   const results = [];
-  const parts = String(html).split(/<div[^>]*class=["'][^"']*file_quality[^"']*["']/i);
+  const parts = String(html).split(
+    /<div[^>]*class=["'][^"']*file_quality[^"']*["']/i
+  );
   for (let i = 1; i < parts.length; i++) {
     const chunk = parts[i];
     const tagEnd = chunk.indexOf(">");
@@ -224,14 +249,20 @@ function parseQualityBlocksFromHtml(html = "") {
   return results;
 }
 
-async function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, uiToken) {
+async function extractFebBoxShare(
+  showboxId,
+  mediaType,
+  seasonNum,
+  episodeNum,
+  uiToken
+) {
   const streams = [];
   try {
     const boxType = mediaType === "tv" ? 2 : 1;
     const sharePageUrl = `https://www.febbox.com/mbp/to_share_page?box_type=${boxType}&mid=${showboxId}&json=1`;
-    const shareRes = await fetch(sharePageUrl, { headers: WORKING_HEADERS }).then((res) =>
-      res.json()
-    );
+    const shareRes = await fetch(sharePageUrl, {
+      headers: WORKING_HEADERS,
+    }).then((res) => res.json());
     if (!shareRes || shareRes.code !== 1 || !shareRes.data) return [];
 
     const shareLink = shareRes.data.share_link || shareRes.data.shareLink;
@@ -260,7 +291,8 @@ async function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, u
         headers: { ...WORKING_HEADERS, "Accept-Language": "en" },
       }).then((res) => res.json());
 
-      if (!seasonRes || seasonRes.code !== 1 || !seasonRes.data?.file_list) return [];
+      if (!seasonRes || seasonRes.code !== 1 || !seasonRes.data?.file_list)
+        return [];
 
       const seasonSlug = String(seasonNum).padStart(2, "0");
       const episodeSlug = String(episodeNum).padStart(2, "0");
@@ -312,11 +344,18 @@ async function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, u
   return streams;
 }
 
-function processShowBoxResponse(data, mediaInfo, mediaType, seasonNum, episodeNum) {
+function processShowBoxResponse(
+  data,
+  mediaInfo,
+  mediaType,
+  seasonNum,
+  episodeNum
+) {
   const streams = [];
   try {
     if (!data || !data.success) return streams;
-    if (!Array.isArray(data.versions) || data.versions.length === 0) return streams;
+    if (!Array.isArray(data.versions) || data.versions.length === 0)
+      return streams;
 
     let streamTitle = mediaInfo.title || "Unknown Title";
     if (mediaInfo.year) streamTitle += ` (${mediaInfo.year})`;
@@ -369,7 +408,8 @@ export async function getShowboxStreams(
   if (!uiToken || !tmdbId) return { streams: [], mediaInfo: knownMediaInfo };
 
   try {
-    const mediaInfo = knownMediaInfo || (await getTMDBDetails(tmdbId, mediaType));
+    const mediaInfo =
+      knownMediaInfo || (await getTMDBDetails(tmdbId, mediaType));
     let proxyUrl;
     if (mediaType === "tv" && seasonNum && episodeNum) {
       proxyUrl = ossGroup
