@@ -43,25 +43,100 @@ function resolveUiToken(rawInput = "") {
   return rawToken;
 }
 
-export async function resolveTmdbId(rawId, stremioType) {
-  if (!rawId) return null;
-  if (rawId.startsWith("tmdb:")) return rawId.split(":")[1];
-  const url = `${TMDB_BASE_URL}/find/${encodeURIComponent(
-    rawId
-  )}?api_key=${TMDB_API_KEY}&external_source=imdb_id`;
-  try {
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    if (stremioType === "movie" && data.movie_results?.length) {
-      return String(data.movie_results[0].id);
-    }
-    if (stremioType === "series" && data.tv_results?.length) {
-      return String(data.tv_results[0].id);
-    }
-  } catch {
-    // Ignore
+// Search TMDB by title (with optional year), with fallback to external ID lookup if needed
+export async function searchTmdbByTitle(query, mediaType = "movie", year = null) {
+  const cleanQuery = String(query || "").trim();
+  if (!cleanQuery) return [];
+
+  const endpoint = mediaType === "series" || mediaType === "tv" ? "tv" : "movie";
+  const params = new URLSearchParams({
+    api_key: TMDB_API_KEY,
+    query: cleanQuery,
+    include_adult: "false",
+  });
+  if (year) {
+    if (endpoint === "tv") params.set("first_air_date_year", String(year));
+    else params.set("year", String(year));
   }
+
+  try {
+    const resp = await fetch(`${TMDB_BASE_URL}/search/${endpoint}?${params.toString()}`);
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const results = Array.isArray(data?.results) ? data.results : [];
+    return results.slice(0, 12).map((item) => {
+      const title = endpoint === "tv" ? item.name || item.original_name : item.title || item.original_title;
+      const dateStr = endpoint === "tv" ? item.first_air_date : item.release_date;
+      const releaseYear = dateStr ? String(dateStr).slice(0, 4) : "";
+      return {
+        tmdbId: String(item.id),
+        mediaType: endpoint === "tv" ? "series" : "movie",
+        title: title || "Untitled",
+        year: releaseYear,
+        poster: item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : "",
+        backdrop: item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : "",
+        overview: item.overview || "",
+        rating: item.vote_average ? Number(item.vote_average).toFixed(1) : "",
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function resolveMediaByIdOrTitle({ rawId = "", title = "", year = null, stremioType = "movie" }) {
+  const cleanTitle = String(title || "").trim();
+  if (cleanTitle) {
+    const hits = await searchTmdbByTitle(cleanTitle, stremioType, year);
+    if (hits.length > 0) {
+      return {
+        tmdbId: hits[0].tmdbId,
+        title: hits[0].title,
+        year: hits[0].year ? parseInt(hits[0].year, 10) : null,
+      };
+    }
+  }
+
+  if (rawId && String(rawId).startsWith("tmdb:")) {
+    const tmdbId = String(rawId).split(":")[1];
+    const details = await getTMDBDetails(tmdbId, stremioType === "series" ? "tv" : "movie");
+    return { tmdbId, ...details };
+  }
+
+  if (rawId && String(rawId).startsWith("tt")) {
+    const url = `${TMDB_BASE_URL}/find/${encodeURIComponent(
+      rawId
+    )}?api_key=${TMDB_API_KEY}&external_source=imdb_id`;
+    try {
+      const resp = await fetch(url);
+      if (resp.ok) {
+        const data = await resp.json();
+        const endpoint = stremioType === "series" ? "tv" : "movie";
+        const match =
+          endpoint === "tv" ? data.tv_results?.[0] : data.movie_results?.[0];
+        if (match) {
+          const foundTitle = endpoint === "tv" ? match.name : match.title;
+          const dateStr = endpoint === "tv" ? match.first_air_date : match.release_date;
+          const foundYear = dateStr ? parseInt(dateStr.split("-")[0], 10) : null;
+          // Re-run title search so resolution goes through title search flow
+          if (foundTitle) {
+            const byTitle = await searchTmdbByTitle(foundTitle, stremioType, foundYear);
+            if (byTitle.length > 0) {
+              return {
+                tmdbId: byTitle[0].tmdbId,
+                title: byTitle[0].title,
+                year: byTitle[0].year ? parseInt(byTitle[0].year, 10) : foundYear,
+              };
+            }
+          }
+          return { tmdbId: String(match.id), title: foundTitle, year: foundYear };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   return null;
 }
 
@@ -287,13 +362,14 @@ export async function getShowboxStreams(
   seasonNum = null,
   episodeNum = null,
   rawUiCookie = "",
-  ossGroup = null
+  ossGroup = null,
+  knownMediaInfo = null
 ) {
   const uiToken = resolveUiToken(rawUiCookie);
-  if (!uiToken || !tmdbId) return [];
+  if (!uiToken || !tmdbId) return { streams: [], mediaInfo: knownMediaInfo };
 
   try {
-    const mediaInfo = await getTMDBDetails(tmdbId, mediaType);
+    const mediaInfo = knownMediaInfo || (await getTMDBDetails(tmdbId, mediaType));
     let proxyUrl;
     if (mediaType === "tv" && seasonNum && episodeNum) {
       proxyUrl = ossGroup
@@ -343,7 +419,7 @@ export async function getShowboxStreams(
       }
     }
 
-    if (streams.length === 0) return [];
+    if (streams.length === 0) return { streams: [], mediaInfo };
 
     const qualityOrder = {
       Original: 6,
@@ -360,8 +436,8 @@ export async function getShowboxStreams(
       (a, b) => (qualityOrder[b.quality] || -2) - (qualityOrder[a.quality] || -2)
     );
 
-    return streams;
+    return { streams, mediaInfo };
   } catch {
-    return [];
+    return { streams: [], mediaInfo: knownMediaInfo };
   }
 }
