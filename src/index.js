@@ -67,7 +67,7 @@ async function buildMediaCacheKey(cHash, canonicalSlug) {
   const kMedia = await sha256Hex(`${cHash}:${canonicalSlug}`, 16);
   return {
     kMedia,
-    request: new Request(`https://cache.cachedbox.internal/v10/entry/${kMedia}`),
+    request: new Request(`https://cache.cachedbox.internal/v11/entry/${kMedia}`),
     kvDataKey: `entry:${kMedia}`,
   };
 }
@@ -80,10 +80,10 @@ function toStremioStream(raw, config, fromCache = false) {
     label,
     config.formatter || config.f || "pawplay"
   );
-  const cacheTag = fromCache ? "⚡ CACHED" : "🆕 FRESH";
+  const tag = fromCache ? "⚡ CACHED" : "🎬 SHOWBOX";
   return {
-    name: `${formatted.name} • ${cacheTag}`,
-    title: `${formatted.title}\n${cacheTag}`,
+    name: `${formatted.name} • ${tag}`,
+    title: `${formatted.title}\n${tag}`,
     url: raw.url,
     ...(raw.headers
       ? { behaviorHints: { proxyHeaders: { request: raw.headers } } }
@@ -102,9 +102,9 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.5.0",
+    version: "1.6.0",
     name: displayName,
-    description: `Deduplicated cached ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
+    description: `Cache-first ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
@@ -190,7 +190,6 @@ async function writeCanonicalCache(env, cHash, keyInfo, metaEntry, payloadObj, t
     const list = Array.isArray(rawList) ? rawList : [];
     const now = Date.now();
 
-    // Deduplicate strictly by canonicalSlug so a title/episode only ever has ONE row
     const mapBySlug = new Map();
     for (const item of list) {
       if (!item || !item.canonicalSlug || Number(item.expiresAt) <= now) continue;
@@ -232,7 +231,6 @@ async function getActiveCachedEntries(env, cHash) {
     }
   }
 
-  // Strictly collapse any duplicates by canonicalSlug
   const uniqueMap = new Map();
   for (const meta of rawCandidates) {
     if (!meta || !meta.canonicalSlug) continue;
@@ -268,7 +266,13 @@ async function resolveTmdbForRequest(baseId, mediaType, customTitle = "", custom
       year: customYear,
       stremioType: mediaType,
     });
-    return details || { tmdbId, title: customTitle || `TMDB ${tmdbId}`, year: customYear || null };
+    return (
+      details || {
+        tmdbId,
+        title: customTitle || `TMDB ${tmdbId}`,
+        year: customYear || null,
+      }
+    );
   }
 
   return resolveMediaByIdOrTitle({
@@ -279,13 +283,15 @@ async function resolveTmdbForRequest(baseId, mediaType, customTitle = "", custom
   });
 }
 
-async function fetchAndCacheCanonical({
+function scheduleBackgroundCacheWrite({
   env,
   config,
   mediaType,
   season,
   episode,
-  resolved,
+  rawStreams,
+  displayTitle,
+  displayYear,
   cHash,
   keyInfo,
   canonicalSlug,
@@ -297,22 +303,6 @@ async function fetchAndCacheCanonical({
     Number(config.episodeOrgMaxGB) || 3,
     maxCacheGB
   );
-  const cookie = String(config.uiCookie || config.t || "").trim();
-
-  if (!resolved?.tmdbId || !cookie) {
-    return { cachedCount: 0, rawCount: 0, streams: [], title: canonicalSlug };
-  }
-
-  const nuvioType = mediaType === "series" ? "tv" : "movie";
-  const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
-    resolved.tmdbId,
-    nuvioType,
-    season,
-    episode,
-    cookie,
-    config.ossGroup || null,
-    resolved
-  );
 
   const cacheSubsetRaw = selectStreamsForCache(rawStreams || [], mediaType, {
     maxCacheGB,
@@ -320,56 +310,45 @@ async function fetchAndCacheCanonical({
   });
 
   const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config, true));
-  const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
-  const displayYear = mediaInfo?.year || resolved.year || "";
+  if (cachedStreams.length === 0) return 0;
 
-  if (cachedStreams.length > 0) {
-    const ttlSec = ttlMinutes * 60;
-    const expiresAt = Date.now() + ttlSec * 1000;
-    const payloadObj = {
-      streams: cachedStreams,
-      expiresAt,
-      title: displayTitle,
-    };
-
-    const toCache = new Response(JSON.stringify(payloadObj), {
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": `public, max-age=${ttlSec}`,
-      },
-    });
-
-    const metaEntry = {
-      canonicalSlug,
-      mediaType,
-      title: displayTitle,
-      year: displayYear,
-      season,
-      episode,
-      streamCount: cachedStreams.length,
-      expiresAt,
-      kMedia: keyInfo.kMedia,
-    };
-
-    const persistPromise = Promise.all([
-      caches.default.put(keyInfo.request, toCache),
-      writeCanonicalCache(env, cHash, keyInfo, metaEntry, payloadObj, ttlSec),
-    ]);
-
-    if (ctx && typeof ctx.waitUntil === "function") {
-      ctx.waitUntil(persistPromise);
-    } else {
-      await persistPromise;
-    }
-  }
-
-  return {
-    cachedCount: cachedStreams.length,
-    rawCount: Array.isArray(rawStreams) ? rawStreams.length : 0,
+  const ttlSec = ttlMinutes * 60;
+  const expiresAt = Date.now() + ttlSec * 1000;
+  const payloadObj = {
     streams: cachedStreams,
+    expiresAt,
+    title: displayTitle,
+  };
+
+  const toCache = new Response(JSON.stringify(payloadObj), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": `public, max-age=${ttlSec}`,
+    },
+  });
+
+  const metaEntry = {
+    canonicalSlug,
+    mediaType,
     title: displayTitle,
     year: displayYear,
+    season,
+    episode,
+    streamCount: cachedStreams.length,
+    expiresAt,
+    kMedia: keyInfo.kMedia,
   };
+
+  const work = Promise.all([
+    caches.default.put(keyInfo.request, toCache),
+    writeCanonicalCache(env, cHash, keyInfo, metaEntry, payloadObj, ttlSec),
+  ]);
+
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(work);
+  }
+
+  return cachedStreams.length;
 }
 
 export default {
@@ -459,7 +438,7 @@ export default {
         customTitle,
         customYear
       );
-      if (!resolved?.tmdbId) {
+      if (!resolved?.tmdbId || !cookie) {
         return new Response(JSON.stringify({ cachedCount: 0, streams: [] }), {
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
@@ -487,25 +466,50 @@ export default {
         );
       }
 
-      const result = await fetchAndCacheCanonical({
+      const nuvioType = mediaType === "series" ? "tv" : "movie";
+      const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
+        resolved.tmdbId,
+        nuvioType,
+        season,
+        episode,
+        cookie,
+        config.ossGroup || null,
+        resolved
+      );
+
+      const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
+      const displayYear = mediaInfo?.year || resolved.year || "";
+      const cachedCount = scheduleBackgroundCacheWrite({
         env,
         config,
         mediaType,
         season,
         episode,
-        resolved,
+        rawStreams,
+        displayTitle,
+        displayYear,
         cHash,
         keyInfo,
         canonicalSlug,
         ctx,
       });
 
-      return new Response(JSON.stringify(result), {
-        headers: {
-          ...CORS_HEADERS,
-          "Content-Type": "application/json; charset=utf-8",
-        },
-      });
+      const formatted = (rawStreams || []).map((s) => toStremioStream(s, config, false));
+      return new Response(
+        JSON.stringify({
+          cachedCount,
+          rawCount: formatted.length,
+          streams: formatted,
+          title: displayTitle,
+          year: displayYear,
+        }),
+        {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
+          },
+        }
+      );
     }
 
     if (rest[0] === "stream" && rest.length >= 3) {
@@ -526,7 +530,7 @@ export default {
 
       const { baseId, season, episode } = parseMediaParams(rawId);
 
-      // Step 1: Resolve TMDB ID so Stremio (tt...) and Nuvio (tmdb:...) map to the exact same canonical key
+      // 1. Resolve TMDB ID from IMDb/TMDB ID
       const resolved = await resolveTmdbForRequest(baseId, mediaType);
       if (!resolved?.tmdbId) {
         return new Response(JSON.stringify({ streams: [] }), {
@@ -541,7 +545,7 @@ export default {
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
 
-      // Step 2: Check cache FIRST before any scraper lookup
+      // 2. Check if cached for this cookie — if YES, return cached streams and DO NOT search further
       const cachedHit = await readCanonicalCache(env, keyInfo);
       if (cachedHit) {
         return new Response(JSON.stringify({ streams: cachedHit.streams }), {
@@ -553,25 +557,45 @@ export default {
         });
       }
 
-      // Step 3: Only fetch upstream if not in cache yet
-      const result = await fetchAndCacheCanonical({
+      // 3. Not cached: return normal ShowBox results immediately & cache filtered subset in background
+      const nuvioType = mediaType === "series" ? "tv" : "movie";
+      const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
+        resolved.tmdbId,
+        nuvioType,
+        season,
+        episode,
+        cookie,
+        config.ossGroup || null,
+        resolved
+      );
+
+      const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
+      const displayYear = mediaInfo?.year || resolved.year || "";
+
+      scheduleBackgroundCacheWrite({
         env,
         config,
         mediaType,
         season,
         episode,
-        resolved,
+        rawStreams,
+        displayTitle,
+        displayYear,
         cHash,
         keyInfo,
         canonicalSlug,
         ctx,
       });
 
-      return new Response(JSON.stringify({ streams: result.streams || [] }), {
+      const normalShowboxStreams = (rawStreams || []).map((s) =>
+        toStremioStream(s, config, false)
+      );
+
+      return new Response(JSON.stringify({ streams: normalShowboxStreams }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
-          "X-CachedBox": (result.streams || []).length > 0 ? "CACHED" : "MISS",
+          "X-CachedBox": "MISS_SHOWBOX",
         },
       });
     }
