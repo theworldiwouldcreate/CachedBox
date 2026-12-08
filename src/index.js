@@ -67,7 +67,7 @@ async function buildMediaCacheKey(cHash, canonicalSlug) {
   const kMedia = await sha256Hex(`${cHash}:${canonicalSlug}`, 16);
   return {
     kMedia,
-    request: new Request(`https://cache.cachedbox.internal/v11/entry/${kMedia}`),
+    request: new Request(`https://cache.cachedbox.internal/v12/entry/${kMedia}`),
     kvDataKey: `entry:${kMedia}`,
   };
 }
@@ -102,7 +102,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.7.0",
+    version: "1.8.0",
     name: displayName,
     description: `Cache-first ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -270,6 +270,12 @@ async function evictAllEntries(env, cHash) {
   }
 }
 
+function extractTmdbIdFromMeta(meta) {
+  if (meta?.tmdbId) return String(meta.tmdbId);
+  const parts = String(meta?.canonicalSlug || "").split(":");
+  return parts[2] || "";
+}
+
 async function getActiveCachedEntries(env, cHash) {
   const now = Date.now();
   let rawCandidates = [];
@@ -301,11 +307,11 @@ async function getActiveCachedEntries(env, cHash) {
         mediaType: meta.mediaType,
         id: meta.canonicalSlug,
         canonicalSlug: meta.canonicalSlug,
-        tmdbId: meta.tmdbId || meta.canonicalSlug.split(":")[2] || "",
+        tmdbId: extractTmdbIdFromMeta(meta),
         title: meta.title || meta.canonicalSlug,
         year: meta.year || "",
-        season: meta.season || null,
-        episode: meta.episode || null,
+        season: meta.season ? Number(meta.season) : null,
+        episode: meta.episode ? Number(meta.episode) : null,
         streamCount: Number(meta.streamCount) || 1,
         expiresAt: Number(meta.expiresAt),
         remainingSec: Math.max(1, Math.floor(remainingMs / 1000)),
@@ -389,12 +395,12 @@ function scheduleBackgroundCacheWrite({
 
   const metaEntry = {
     canonicalSlug,
-    tmdbId,
+    tmdbId: String(tmdbId),
     mediaType,
     title: displayTitle,
     year: displayYear,
-    season,
-    episode,
+    season: season ? Number(season) : null,
+    episode: episode ? Number(episode) : null,
     streamCount: cachedStreams.length,
     expiresAt,
     kMedia: keyInfo.kMedia,
