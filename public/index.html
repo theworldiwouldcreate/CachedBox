@@ -255,6 +255,12 @@
       background: rgba(25, 167, 255, 0.12);
     }
 
+    .mini-btn.success {
+      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--green);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
     .pill-group {
       display: flex;
       flex-wrap: wrap;
@@ -489,6 +495,31 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+    }
+
+    .cached-extend-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(128, 128, 138, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .time-slider {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      min-width: 56px;
+      text-align: right;
     }
 
     .cached-actions {
@@ -792,7 +823,7 @@
       </section>
     </main>
 
-    <!-- PAGE 3: CACHED LIST, DELETE, CLEAR ALL & MANUAL NEXT EPISODE -->
+    <!-- PAGE 3: CACHED LIST, EXTEND TIME (2m-30m), DELETE, CLEAR ALL & MANUAL NEXT EPISODE -->
     <main class="page" id="page-cached">
       <section class="tile">
         <div class="tile-head">
@@ -830,6 +861,7 @@
 
     let profiles = [];
     let cachedItemsState = [];
+    const extendSliderValues = new Map();
 
     function loadStorage() {
       try {
@@ -941,7 +973,6 @@
         `Profile ${profiles.length + 1}`;
       const pin = $("profilePin").value.trim().replace(/[^0-9]/g, "").slice(0, 6);
 
-      // Match by PIN first if user is saving a distinct cookie/profile with a new PIN, otherwise by active ID or name
       let existingIdx = -1;
       if (pin) {
         existingIdx = profiles.findIndex((p) => p.pin === pin);
@@ -1022,7 +1053,6 @@
       $("cookieStatus").textContent = "Downloaded cachedbox-profiles.json file.";
     });
 
-    // Real file upload handler for JSON backup files
     $("importFileInput").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1337,15 +1367,29 @@
             : "";
           const nextEp = isSeries ? Number(resolvedEp) + 1 : null;
           const nextSlugId = isSeries ? `tmdb:${resolvedTmdb}:${resolvedSeason}:${nextEp}` : "";
+          const addMins = extendSliderValues.get(item.canonicalSlug) || 10;
 
           return `
-            <div class="cached-row">
+            <div class="cached-row" data-row-slug="${item.canonicalSlug}">
               <div class="cached-top">
                 <div>
                   <div class="cached-title">${item.title}${epTag} ${item.year ? `(${item.year})` : ""}</div>
                   <div class="cached-id">${item.mediaType.toUpperCase()} • ${item.streamCount} cached link(s)</div>
                 </div>
                 <div class="ttl-pill">${formatRemaining(item.remainingSec)}</div>
+              </div>
+              <div class="cached-extend-bar">
+                <input
+                  type="range"
+                  class="time-slider"
+                  min="2"
+                  max="30"
+                  step="1"
+                  value="${addMins}"
+                  data-slider-slug="${item.canonicalSlug}"
+                />
+                <span class="time-readout" data-readout-slug="${item.canonicalSlug}">+${addMins}m</span>
+                <button type="button" class="mini-btn success" data-extend-slug="${item.canonicalSlug}">+ Time</button>
               </div>
               <div class="cached-actions">
                 ${
@@ -1367,13 +1411,42 @@
         .join("");
     }
 
+    $("cachedList").addEventListener("input", (e) => {
+      const slider = e.target.closest("[data-slider-slug]");
+      if (!slider) return;
+      const slug = slider.dataset.sliderSlug;
+      const val = Math.max(2, Math.min(30, Number(slider.value) || 10));
+      extendSliderValues.set(slug, val);
+      const readout = $("cachedList").querySelector(`[data-readout-slug="${CSS.escape(slug)}"]`);
+      if (readout) readout.textContent = `+${val}m`;
+    });
+
     $("cachedList").addEventListener("click", async (e) => {
+      const extBtn = e.target.closest("[data-extend-slug]");
+      if (extBtn) {
+        const slug = extBtn.dataset.extendSlug;
+        const mins = extendSliderValues.get(slug) || 10;
+        extBtn.textContent = "Adding...";
+        const params = new URLSearchParams({ slug, minutes: String(mins) });
+        const res = await fetch(`${getConfigBase()}/extend?${params.toString()}`);
+        const data = await res.json().catch(() => ({}));
+        if (data.ok && data.expiresAt) {
+          cachedItemsState = cachedItemsState.map((x) =>
+            x.canonicalSlug === slug ? { ...x, expiresAt: Number(data.expiresAt) } : x
+          );
+          renderCachedList();
+        }
+        extBtn.textContent = "+ Time";
+        return;
+      }
+
       const delBtn = e.target.closest("[data-evict-slug]");
       if (delBtn) {
         const slug = delBtn.dataset.evictSlug;
         delBtn.textContent = "Deleting...";
         await fetch(`${getConfigBase()}/evict?slug=${encodeURIComponent(slug)}`);
         cachedItemsState = cachedItemsState.filter((x) => x.canonicalSlug !== slug);
+        extendSliderValues.delete(slug);
         renderCachedList();
         return;
       }
@@ -1400,6 +1473,7 @@
       $("clearAllBtn").textContent = "Clearing...";
       await fetch(`${getConfigBase()}/evict-all`);
       cachedItemsState = [];
+      extendSliderValues.clear();
       renderCachedList();
       $("clearAllBtn").textContent = "Clear All";
     });
@@ -1415,7 +1489,6 @@
       }
     }
 
-    // Typing a new cookie immediately updates active config & detaches stale active profile highlight
     $("uiCookie").addEventListener("input", () => {
       const currentVal = $("uiCookie").value.trim().replace(/^ui=/i, "");
       const matchingProf = profiles.find((p) => p.uiCookie === currentVal);
