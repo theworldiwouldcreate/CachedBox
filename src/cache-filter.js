@@ -52,9 +52,8 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
   if (!Array.isArray(allStreams) || allStreams.length === 0) return [];
 
   const maxCapGB = Math.min(Number(opts.maxCacheGB) || 5, 10);
-  // Default episode ORG limit: 0.8 GB (800 MB) so 1.1 GB+ episode ORIGINALS are skipped
   const episodeOrgMaxGB = Math.min(
-    opts.episodeOrgMaxGB !== undefined ? Number(opts.episodeOrgMaxGB) : 0.8,
+    opts.episodeOrgMaxGB !== undefined ? Number(opts.episodeOrgMaxGB) : 3,
     maxCapGB
   );
 
@@ -77,10 +76,6 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
 
     const bySizeAsc = (a, b) => (parseSizeGB(a) ?? 999) - (parseSizeGB(b) ?? 999);
 
-    const p720 = valid
-      .filter((s) => getQualityLabel(s) === "720P" && withinCap(s, maxCapGB))
-      .sort(bySizeAsc)[0];
-
     const hls1080 = valid.find(
       (s) => getQualityLabel(s) === "1080P" && isHlsStream(s) && withinCap(s, maxCapGB)
     );
@@ -89,6 +84,10 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
       valid
         .filter((s) => getQualityLabel(s) === "1080P" && withinCap(s, maxCapGB))
         .sort(bySizeAsc)[0];
+
+    const p720 = valid
+      .filter((s) => getQualityLabel(s) === "720P" && withinCap(s, maxCapGB))
+      .sort(bySizeAsc)[0];
 
     const size1080 = p1080 ? parseSizeGB(p1080) : null;
 
@@ -106,21 +105,22 @@ export function selectStreamsForCache(allStreams, mediaType = "movie", opts = {}
             .sort(bySizeAsc)[0]
         : null;
 
-    // Prioritize 720p first for series episodes, then compact 1080p, plus small ORG if qualifying
-    const picks = [];
-    if (p720) picks.push(p720);
-    if (p1080) picks.push(p1080);
-    if (qualifyingOrg && !picks.some((x) => x.url === qualifyingOrg.url)) {
-      picks.push(qualifyingOrg);
+    // 1. If ORG <= 1080p file size (and within cap), cache ONLY that ORG link
+    if (qualifyingOrg) {
+      return [qualifyingOrg];
     }
 
-    // Fallback if neither 720p nor 1080p was present within cap
+    // 2. If ORG is bigger (or absent), drop ORG & 360p and cache only 1080p and 720p
+    const picks = [];
+    if (p1080) picks.push(p1080);
+    if (p720) picks.push(p720);
+
     if (picks.length === 0) {
       const fallback = valid.filter((s) => withinCap(s, maxCapGB)).sort(bySizeAsc)[0];
       if (fallback) picks.push(fallback);
     }
 
-    return picks.slice(0, 2);
+    return picks;
   }
 
   // Movie cache subset: under maxCapGB (default 5GB, max 10GB), no 360p
