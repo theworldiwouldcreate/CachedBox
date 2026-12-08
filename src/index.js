@@ -1,6 +1,7 @@
 import { selectStreamsForCache } from "./cache-filter.js";
 import { formatStream } from "./formatter.js";
 import {
+  checkFebboxCookieHealth,
   getShowboxStreams,
   resolveMediaByIdOrTitle,
   searchTmdbByTitle,
@@ -72,7 +73,7 @@ async function buildMediaCacheKey(cHash, canonicalSlug) {
   };
 }
 
-function toStremioStream(raw, config, fromCache = false) {
+function toStremioStream(raw, config, fromCache = false, usedBackup = false) {
   const label = String(config.addonName || config.n || "").trim();
   const formatted = formatStream(
     raw,
@@ -80,7 +81,11 @@ function toStremioStream(raw, config, fromCache = false) {
     label,
     config.formatter || config.f || "pawplay"
   );
-  const tag = fromCache ? "⚡ CACHED" : "🎬 SHOWBOX";
+  const tag = fromCache
+    ? "⚡ CACHED"
+    : usedBackup
+    ? "🛡️ BACKUP"
+    : "🎬 SHOWBOX";
   return {
     name: `${formatted.name} • ${tag}`,
     title: `${formatted.title}\n${tag}`,
@@ -102,9 +107,9 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "1.9.0",
+    version: "2.0.0",
     name: displayName,
-    description: `Cache-first ShowBox streams (${ttl}m TTL, ≤${capGB}GB cap).`,
+    description: `Cache-first ShowBox streams with failover (${ttl}m TTL, ≤${capGB}GB cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
@@ -112,6 +117,49 @@ function buildManifest(config) {
     catalogs: [],
     behaviorHints: { configurable: true, configurationRequired: false },
   };
+}
+
+async function fetchWithFailover({
+  tmdbId,
+  nuvioType,
+  season,
+  episode,
+  primaryCookie,
+  backupCookie,
+  ossGroup,
+  resolved,
+}) {
+  if (primaryCookie) {
+    const primaryRes = await getShowboxStreams(
+      tmdbId,
+      nuvioType,
+      season,
+      episode,
+      primaryCookie,
+      ossGroup,
+      resolved
+    );
+    if (Array.isArray(primaryRes.streams) && primaryRes.streams.length > 0) {
+      return { ...primaryRes, usedBackup: false };
+    }
+  }
+
+  if (backupCookie && backupCookie !== primaryCookie) {
+    const backupRes = await getShowboxStreams(
+      tmdbId,
+      nuvioType,
+      season,
+      episode,
+      backupCookie,
+      ossGroup,
+      resolved
+    );
+    if (Array.isArray(backupRes.streams) && backupRes.streams.length > 0) {
+      return { ...backupRes, usedBackup: true };
+    }
+  }
+
+  return { streams: [], mediaInfo: resolved || {}, usedBackup: false };
 }
 
 async function readCanonicalCache(env, keyInfo) {
@@ -242,9 +290,7 @@ async function extendCachedEntry(env, cHash, canonicalSlug, addMinutes) {
   const idxMeta = list.find((x) => x && x.canonicalSlug === canonicalSlug);
   const currentMeta = idxMeta || localMeta || null;
 
-  if (!payloadObj && !currentMeta) {
-    return null;
-  }
+  if (!payloadObj && !currentMeta) return null;
 
   const baseExpiry = Math.max(
     now,
@@ -515,6 +561,41 @@ function scheduleBackgroundCacheWrite({
   return cachedStreams.length;
 }
 
+async function buildNextEpisodeActionCard({
+  env,
+  origin,
+  configSegment,
+  cHash,
+  tmdbId,
+  season,
+  episode,
+}) {
+  const nextEp = Number(episode) + 1;
+  const sPad = String(season).padStart(2, "0");
+  const ePad = String(nextEp).padStart(2, "0");
+  const nextCanonicalSlug = buildCanonicalSlug("series", tmdbId, season, nextEp);
+  const nextKeyInfo = await buildMediaCacheKey(cHash, nextCanonicalSlug);
+  const nextHit = await readCanonicalCache(env, nextKeyInfo);
+
+  const triggerUrl = `${origin}/${encodeURIComponent(
+    configSegment
+  )}/cache-next/tmdb:${encodeURIComponent(tmdbId)}:${season}:${nextEp}`;
+
+  if (nextHit) {
+    return {
+      name: `✅ S${sPad}E${ePad} Ready`,
+      title: `Next episode (S${sPad}E${ePad}) is already cached (${nextHit.streams.length} link(s) ready).`,
+      url: triggerUrl,
+    };
+  }
+
+  return {
+    name: `⏭️ Cache S${sPad}E${ePad}`,
+    title: `Want to cache next episode (S${sPad}E${ePad}) as well? Click this card so your next episode link is ready.`,
+    url: triggerUrl,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
@@ -532,8 +613,10 @@ export default {
       "manifest.json",
       "stream",
       "cache-status",
+      "cookie-health",
       "search-title",
       "warm",
+      "cache-next",
       "extend",
       "evict",
       "evict-all",
@@ -574,8 +657,34 @@ export default {
       });
     }
 
-    const cookie = String(config.uiCookie || config.t || "").trim();
-    const cHash = await sha256Hex(cookie, 16);
+    const primaryCookie = String(config.uiCookie || config.t || "").trim();
+    const backupCookie = String(config.backupCookie || config.b || "").trim();
+    const effectiveCookie = primaryCookie || backupCookie;
+    const cHash = await sha256Hex(effectiveCookie, 16);
+
+    // Live health & remaining GB check for primary + backup cookies
+    if (rest[0] === "cookie-health") {
+      const qPrimary = url.searchParams.get("primary") ?? primaryCookie;
+      const qBackup = url.searchParams.get("backup") ?? backupCookie;
+      const [primaryHealth, backupHealth] = await Promise.all([
+        checkFebboxCookieHealth(qPrimary),
+        checkFebboxCookieHealth(qBackup),
+      ]);
+      return new Response(
+        JSON.stringify({
+          primary: primaryHealth,
+          backup: backupHealth,
+          checkedAt: Date.now(),
+        }),
+        {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
 
     if (rest[0] === "cache-status") {
       const items = await getActiveCachedEntries(env, cHash);
@@ -597,7 +706,7 @@ export default {
     if (rest[0] === "extend") {
       const slug = decodeURIComponent(url.searchParams.get("slug") || "").trim();
       const mins = Number(url.searchParams.get("minutes") || 5);
-      if (!cookie || !slug) {
+      if (!effectiveCookie || !slug) {
         return new Response(JSON.stringify({ ok: false }), {
           status: 400,
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
@@ -619,7 +728,7 @@ export default {
       const slug = decodeURIComponent(
         url.searchParams.get("slug") || rest.slice(1).join("/")
       ).trim();
-      if (cookie && slug) {
+      if (effectiveCookie && slug) {
         await evictSingleEntry(env, cHash, slug);
       }
       return new Response(JSON.stringify({ ok: true, evicted: slug }), {
@@ -631,13 +740,81 @@ export default {
     }
 
     if (rest[0] === "evict-all") {
-      if (cookie) {
+      if (effectiveCookie) {
         await evictAllEntries(env, cHash);
       }
       return new Response(JSON.stringify({ ok: true, clearedAll: true }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
+        },
+      });
+    }
+
+    if (rest[0] === "cache-next" && rest.length >= 2) {
+      const rawNextId = decodeURIComponent(
+        rest.slice(1).join("/").replace(/\.json$/i, "")
+      );
+      const { baseId, season, episode } = parseMediaParams(rawNextId);
+
+      if (effectiveCookie && baseId && season && episode) {
+        const bgJob = (async () => {
+          const resolved = await resolveTmdbForRequest(baseId, "series");
+          if (!resolved?.tmdbId) return;
+
+          const canonicalSlug = buildCanonicalSlug(
+            "series",
+            resolved.tmdbId,
+            season,
+            episode
+          );
+          const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
+          const already = await readCanonicalCache(env, keyInfo);
+          if (already) return;
+
+          const { streams: rawStreams, mediaInfo } = await fetchWithFailover({
+            tmdbId: resolved.tmdbId,
+            nuvioType: "tv",
+            season,
+            episode,
+            primaryCookie,
+            backupCookie,
+            ossGroup: config.ossGroup || null,
+            resolved,
+          });
+
+          const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
+          const displayYear = mediaInfo?.year || resolved.year || "";
+
+          scheduleBackgroundCacheWrite({
+            env,
+            config,
+            mediaType: "series",
+            tmdbId: resolved.tmdbId,
+            season,
+            episode,
+            rawStreams,
+            displayTitle,
+            displayYear,
+            cHash,
+            keyInfo,
+            canonicalSlug,
+            ctx,
+          });
+        })();
+
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(bgJob);
+        } else {
+          await bgJob;
+        }
+      }
+
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...CORS_HEADERS,
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -655,7 +832,7 @@ export default {
         customTitle,
         customYear
       );
-      if (!resolved?.tmdbId || !cookie) {
+      if (!resolved?.tmdbId || !effectiveCookie) {
         return new Response(JSON.stringify({ cachedCount: 0, streams: [] }), {
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
@@ -684,15 +861,16 @@ export default {
       }
 
       const nuvioType = mediaType === "series" ? "tv" : "movie";
-      const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
-        resolved.tmdbId,
+      const { streams: rawStreams, mediaInfo, usedBackup } = await fetchWithFailover({
+        tmdbId: resolved.tmdbId,
         nuvioType,
         season,
         episode,
-        cookie,
-        config.ossGroup || null,
-        resolved
-      );
+        primaryCookie,
+        backupCookie,
+        ossGroup: config.ossGroup || null,
+        resolved,
+      });
 
       const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
       const displayYear = mediaInfo?.year || resolved.year || "";
@@ -712,7 +890,9 @@ export default {
         ctx,
       });
 
-      const formatted = (rawStreams || []).map((s) => toStremioStream(s, config, false));
+      const formatted = (rawStreams || []).map((s) =>
+        toStremioStream(s, config, false, usedBackup)
+      );
       return new Response(
         JSON.stringify({
           cachedCount,
@@ -720,6 +900,7 @@ export default {
           streams: formatted,
           title: displayTitle,
           year: displayYear,
+          usedBackup,
         }),
         {
           headers: {
@@ -736,7 +917,7 @@ export default {
         rest.slice(2).join("/").replace(/\.json$/i, "")
       );
 
-      if (!cookie) {
+      if (!effectiveCookie) {
         return new Response(JSON.stringify({ streams: [] }), {
           headers: {
             ...CORS_HEADERS,
@@ -762,9 +943,25 @@ export default {
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
 
+      const nextEpCard =
+        mediaType === "series" && season && episode
+          ? await buildNextEpisodeActionCard({
+              env,
+              origin: url.origin,
+              configSegment,
+              cHash,
+              tmdbId: resolved.tmdbId,
+              season,
+              episode,
+            })
+          : null;
+
       const cachedHit = await readCanonicalCache(env, keyInfo);
       if (cachedHit) {
-        return new Response(JSON.stringify({ streams: cachedHit.streams }), {
+        const outStreams = nextEpCard
+          ? [nextEpCard, ...cachedHit.streams]
+          : cachedHit.streams;
+        return new Response(JSON.stringify({ streams: outStreams }), {
           headers: {
             ...CORS_HEADERS,
             "Content-Type": "application/json; charset=utf-8",
@@ -774,15 +971,16 @@ export default {
       }
 
       const nuvioType = mediaType === "series" ? "tv" : "movie";
-      const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
-        resolved.tmdbId,
+      const { streams: rawStreams, mediaInfo, usedBackup } = await fetchWithFailover({
+        tmdbId: resolved.tmdbId,
         nuvioType,
         season,
         episode,
-        cookie,
-        config.ossGroup || null,
-        resolved
-      );
+        primaryCookie,
+        backupCookie,
+        ossGroup: config.ossGroup || null,
+        resolved,
+      });
 
       const displayTitle = mediaInfo?.title || resolved.title || canonicalSlug;
       const displayYear = mediaInfo?.year || resolved.year || "";
@@ -804,14 +1002,19 @@ export default {
       });
 
       const normalShowboxStreams = (rawStreams || []).map((s) =>
-        toStremioStream(s, config, false)
+        toStremioStream(s, config, false, usedBackup)
       );
 
-      return new Response(JSON.stringify({ streams: normalShowboxStreams }), {
+      const outStreams =
+        nextEpCard && normalShowboxStreams.length > 0
+          ? [nextEpCard, ...normalShowboxStreams]
+          : normalShowboxStreams;
+
+      return new Response(JSON.stringify({ streams: outStreams }), {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
-          "X-CachedBox": "MISS_SHOWBOX",
+          "X-CachedBox": usedBackup ? "MISS_BACKUP" : "MISS_SHOWBOX",
         },
       });
     }
