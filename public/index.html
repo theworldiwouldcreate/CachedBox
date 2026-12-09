@@ -77,6 +77,8 @@
       border-radius: var(--radius);
       padding: 12px 16px;
       box-shadow: var(--shadow);
+      position: relative;
+      z-index: 40;
     }
 
     .brand {
@@ -112,6 +114,13 @@
       margin-top: 3px;
     }
 
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
     .theme-pill {
       display: inline-flex;
       align-items: center;
@@ -120,9 +129,9 @@
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 13px;
+      padding: 8px 12px;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -133,6 +142,146 @@
       height: 8px;
       border-radius: 50%;
       background: var(--red);
+    }
+
+    /* YouTube / Netflix Circle Profile Avatar + Dropdown */
+    .avatar-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(135deg, #19a7ff, #0b5ed7);
+      color: #041019;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 14px var(--cyan-glow);
+      transition: transform 0.16s var(--spring);
+    }
+
+    .avatar-btn:active {
+      transform: scale(0.92);
+    }
+
+    .avatar-btn.empty-prof {
+      background: var(--card-elevated);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: none;
+    }
+
+    .profile-menu {
+      position: absolute;
+      top: 50px;
+      right: 0;
+      width: 255px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 80;
+    }
+
+    .profile-menu.open {
+      display: flex;
+    }
+
+    .pm-header {
+      padding: 6px 10px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pm-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      font-family: "Inter", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .pm-item:hover,
+    .pm-item:active {
+      background: rgba(25, 167, 255, 0.14);
+    }
+
+    .pm-item.active {
+      background: rgba(25, 167, 255, 0.18);
+      color: var(--cyan);
+    }
+
+    .pm-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(25, 167, 255, 0.2);
+      color: var(--cyan);
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 900;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pm-item.active .pm-circle {
+      background: var(--cyan);
+      color: #05111b;
+    }
+
+    .pm-add-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px dashed var(--cyan);
+      color: var(--cyan);
+      font-size: 1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pm-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    .pm-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
     }
 
     .page {
@@ -166,6 +315,7 @@
       flex-direction: column;
       gap: 12px;
       position: relative;
+      min-width: 0;
     }
 
     .tile.full {
@@ -267,7 +417,6 @@
       background: rgba(34, 197, 94, 0.12);
     }
 
-    /* High-contrast distinct Search CTA button */
     .search-cta-btn {
       flex-shrink: 0;
       padding: 11px 18px;
@@ -282,14 +431,13 @@
       text-transform: uppercase;
       cursor: pointer;
       box-shadow: 0 6px 18px var(--cyan-glow);
-      transition: transform 0.16s var(--spring), filter 0.16s ease;
+      transition: transform 0.16s var(--spring);
     }
 
     .search-cta-btn:active {
       transform: scale(0.95);
     }
 
-    /* Live Autocomplete Suggestions Box */
     .search-box-wrap {
       position: relative;
       flex: 1;
@@ -300,12 +448,12 @@
       display: none;
       flex-direction: column;
       gap: 4px;
-      margin-top: 6px;
+      margin-top: 4px;
       background: var(--card-elevated);
       border: 1px solid rgba(25, 167, 255, 0.35);
       border-radius: 16px;
       padding: 6px;
-      max-height: 270px;
+      max-height: 260px;
       overflow-y: auto;
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
     }
@@ -361,6 +509,98 @@
     .suggestion-meta {
       font-family: "JetBrains Mono", monospace;
       font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    /* Non-Distracting Horizontal Trending Strip (25 Items) */
+    .trending-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .trending-section.hidden {
+      display: none;
+    }
+
+    .trending-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .trending-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+    }
+
+    .trending-strip::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .trending-strip::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 138, 0.35);
+      border-radius: 999px;
+    }
+
+    .trend-card {
+      flex: 0 0 104px;
+      scroll-snap-align: start;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s var(--spring), border-color 0.16s ease;
+    }
+
+    .trend-card:active {
+      transform: scale(0.95);
+      border-color: var(--cyan);
+    }
+
+    .trend-poster {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      background: #101014;
+      display: block;
+    }
+
+    .trend-info {
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trend-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink);
+    }
+
+    .trend-year {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.6rem;
       color: var(--muted);
     }
 
@@ -438,34 +678,6 @@
       background: rgba(25, 167, 255, 0.18);
       color: var(--cyan);
       box-shadow: 0 0 0 1px var(--cyan);
-    }
-
-    .profile-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .prof-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(128, 128, 138, 0.35);
-      background: rgba(128, 128, 138, 0.14);
-      color: inherit;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .prof-chip.active {
-      border-color: var(--cyan);
-      background: var(--cyan);
-      color: #061019;
     }
 
     .fmt-grid {
@@ -641,7 +853,6 @@
       gap: 10px;
     }
 
-    /* Pending/Loading Cache Card at Bottom of Cached List */
     .cached-row.pending-card {
       border-color: rgba(25, 167, 255, 0.55);
       background: linear-gradient(135deg, rgba(25, 167, 255, 0.12), var(--card-elevated));
@@ -762,7 +973,6 @@
       color: var(--cyan);
     }
 
-    /* Bottom Floating Cache Status Popup / Toast */
     .cache-toast {
       position: fixed;
       left: 50%;
@@ -856,34 +1066,57 @@
           <div class="brand-meta" id="headerSub">Cinemeta Edge • Config</div>
         </div>
       </div>
-      <button class="theme-pill" id="themeBtn" type="button">
-        <span class="orb"></span>
-        <span id="themeLabel">Dark</span>
-      </button>
+
+      <div class="topbar-right">
+        <button class="theme-pill" id="themeBtn" type="button">
+          <span class="orb"></span>
+          <span id="themeLabel">Dark</span>
+        </button>
+
+        <!-- YouTube / Netflix Circle Profile Switcher -->
+        <button
+          class="avatar-btn empty-prof"
+          id="avatarBtn"
+          type="button"
+          title="Switch or Add Profile"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >+</button>
+
+        <div class="profile-menu" id="profileMenu" role="menu">
+          <div class="pm-header">
+            <span>Switch Profile</span>
+            <span id="pmCount">0 SAVED</span>
+          </div>
+          <div id="profileMenuList"></div>
+          <div class="pm-divider"></div>
+          <button type="button" class="pm-item" id="pmAddProfileBtn">
+            <span class="pm-add-circle">+</span>
+            <span>
+              Add Profile
+              <span class="pm-sub">Create new cookie profile</span>
+            </span>
+          </button>
+        </div>
+      </div>
     </header>
 
     <!-- PAGE 1: CONFIGURE -->
     <main class="page active" id="page-config">
       <div class="bento-grid">
-        <section class="tile contrast full">
+        <section class="tile contrast full" id="vaultCard">
           <div class="tile-head">
-            <span>Profile Vault, Failover &amp; Live Quota</span>
-            <span class="badge-chip" id="activeProfileBadge">NO PROFILE</span>
+            <span>Active Profile &amp; Cookie Vault</span>
+            <span class="badge-chip" id="activeProfileBadge">NEW PROFILE</span>
           </div>
-
-          <div class="profile-strip" id="profileStrip"></div>
 
           <div class="input-row">
             <input
-              id="pinUnlockInput"
+              id="profileLabel"
               class="text-input"
               type="text"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="PIN (e.g. 1122)"
-              style="max-width: 140px;"
+              placeholder="Profile name (e.g. World+Eat)"
             />
-            <button class="mini-btn" id="unlockPinBtn" type="button">Load PIN</button>
             <button class="mini-btn accent" id="pingCookiesBtn" type="button">Ping Quota</button>
             <button class="mini-btn" id="exportProfilesBtn" type="button">Download JSON</button>
             <label class="mini-btn" for="importFileInput" style="cursor:pointer;">Upload JSON</label>
@@ -936,23 +1169,8 @@
           </div>
 
           <div class="input-row">
-            <input
-              id="profileLabel"
-              class="text-input"
-              type="text"
-              placeholder="Profile name (e.g. World)"
-            />
-            <input
-              id="profilePin"
-              class="text-input"
-              type="text"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="PIN (e.g. 1122)"
-              style="max-width: 140px;"
-            />
             <button class="mini-btn accent" id="saveProfileBtn" type="button">Save Profile</button>
-            <button class="mini-btn danger" id="deleteProfileBtn" type="button">Delete</button>
+            <button class="mini-btn danger" id="deleteProfileBtn" type="button">Delete Profile</button>
           </div>
 
           <div id="cookieStatus" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;">
@@ -1073,7 +1291,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: TITLE SEARCH (WITH LIVE SUGGESTIONS & DISTINCT SEARCH BUTTON) -->
+    <!-- PAGE 2: TITLE SEARCH + 25-ITEM HORIZONTAL TRENDING STRIP -->
     <main class="page" id="page-search">
       <section class="tile">
         <div class="tile-head">
@@ -1104,12 +1322,22 @@
           <button class="search-cta-btn" id="searchBtn" type="button">Search</button>
         </div>
 
-        <!-- Live Suggestions Dropdown Under Search Box -->
         <div class="suggestions-dropdown" id="searchSuggestions"></div>
 
         <div class="input-row" id="episodeInputs" style="display: none;">
           <input id="searchSeason" class="text-input" type="number" min="1" placeholder="Season (e.g. 1)" />
           <input id="searchEpisode" class="text-input" type="number" min="1" placeholder="Episode (e.g. 1)" />
+        </div>
+
+        <!-- Non-Distracting 25-Title Horizontal Trending Strip -->
+        <div class="trending-section" id="trendingSection">
+          <div class="trending-head">
+            <span id="trendingLabel">Trending Movies (25)</span>
+            <span>Scroll →</span>
+          </div>
+          <div class="trending-strip" id="trendingStrip">
+            <div class="poster-sub">Loading trending titles...</div>
+          </div>
         </div>
       </section>
 
@@ -1119,12 +1347,12 @@
           <span class="badge-chip" id="searchCount">0</span>
         </div>
         <div class="catalog-grid" id="searchResults">
-          <div class="poster-sub">Search a title above to pull matching movies or shows.</div>
+          <div class="poster-sub">Search a title or tap any trending poster above.</div>
         </div>
       </section>
     </main>
 
-    <!-- PAGE 3: CACHED LIST, EXTEND TIME, DELETE, CLEAR ALL & MANUAL NEXT EPISODE -->
+    <!-- PAGE 3: CACHED LIST -->
     <main class="page" id="page-cached">
       <section class="tile">
         <div class="tile-head">
@@ -1172,12 +1400,22 @@
 
     let profiles = [];
     let cachedItemsState = [];
-    // Tracks active caching jobs so bottom of Cached list & floating toast show live progress
     const pendingCacheJobs = new Map();
     const extendSliderValues = new Map();
+    const trendingCacheByType = new Map();
     let healthDebounceTimer = null;
     let suggestDebounceTimer = null;
     let toastHideTimer = null;
+
+    function getInitials(name = "") {
+      const clean = String(name || "").trim();
+      if (!clean) return "+";
+      const words = clean.split(/[\s+_-]+/).filter(Boolean);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+      return clean.slice(0, 2).toUpperCase();
+    }
 
     function showCacheToast(message, { spinning = true, autoHideMs = 0 } = {}) {
       clearTimeout(toastHideTimer);
@@ -1209,6 +1447,8 @@
       if (targetPage === "page-cached") {
         renderCachedList();
         loadCachedItems();
+      } else if (targetPage === "page-search") {
+        loadTrendingStrip();
       }
     }
 
@@ -1258,6 +1498,13 @@
         textEl.style.color = "var(--muted)";
         textEl.textContent = emptyLabel;
         barEl.style.width = "0%";
+        return;
+      }
+      if (info.status === "QUOTA_UNAVAILABLE") {
+        textEl.style.color = "var(--amber)";
+        textEl.textContent = `QUOTA N/A (${info.latencyMs}ms)`;
+        barEl.style.width = "100%";
+        barEl.style.background = "var(--amber)";
         return;
       }
       if (!info.healthy && info.status !== "QUOTA_EXHAUSTED") {
@@ -1323,6 +1570,50 @@
       }, 450);
     }
 
+    function renderProfileMenu() {
+      const active = profiles.find((p) => p.id === state.activeProfileId) || null;
+      const avatarBtn = $("avatarBtn");
+      if (active) {
+        avatarBtn.textContent = getInitials(active.name);
+        avatarBtn.classList.remove("empty-prof");
+        avatarBtn.title = `Profile: ${active.name}`;
+        $("activeProfileBadge").textContent = active.name.toUpperCase();
+      } else {
+        avatarBtn.textContent = "+";
+        avatarBtn.classList.add("empty-prof");
+        avatarBtn.title = "New Profile";
+        $("activeProfileBadge").textContent = "NEW PROFILE";
+      }
+
+      $("pmCount").textContent = `${profiles.length} SAVED`;
+      const listEl = $("profileMenuList");
+
+      if (profiles.length === 0) {
+        listEl.innerHTML = `<div style="padding: 8px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted);">No saved profiles yet</div>`;
+        return;
+      }
+
+      listEl.innerHTML = profiles
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="pm-item ${p.id === state.activeProfileId ? "active" : ""}"
+            data-prof-id="${p.id}"
+            role="menuitem"
+          >
+            <span class="pm-circle">${getInitials(p.name)}</span>
+            <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              ${p.name}
+              <span class="pm-sub">${p.backupCookie ? "Primary + Backup 🛡️" : "Single Cookie"}</span>
+            </span>
+            ${p.id === state.activeProfileId ? `<span>✓</span>` : ""}
+          </button>
+        `
+        )
+        .join("");
+    }
+
     function applyProfile(prof, announce = true) {
       state.activeProfileId = prof.id;
       state.movieTtlMinutes = Number(prof.movieTtlMinutes ?? prof.ttlMinutes) || 60;
@@ -1335,7 +1626,6 @@
       $("backupCookie").value = prof.backupCookie || "";
       $("addonName").value = prof.addonName || prof.name || "";
       $("profileLabel").value = prof.name || "";
-      $("profilePin").value = prof.pin || "";
 
       selectPill("movieTtlPills", state.movieTtlMinutes);
       selectPill("epTtlPills", state.episodeTtlMinutes);
@@ -1346,7 +1636,7 @@
       });
 
       persistProfiles();
-      renderProfileStrip();
+      renderProfileMenu();
       updateAll();
       refreshCookieHealth(false);
 
@@ -1356,41 +1646,52 @@
 
       if (announce) {
         $("cookieStatus").style.color = "var(--cyan)";
-        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.pin ? ` (PIN ${prof.pin})` : ""}${prof.backupCookie ? " + Backup Failover" : ""}.`;
+        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.backupCookie ? " + Backup Failover" : ""}.`;
       }
     }
 
-    function renderProfileStrip() {
-      const strip = $("profileStrip");
-      if (profiles.length === 0) {
-        strip.innerHTML = `<span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.75;">No saved profiles yet — enter cookie + name + PIN and tap Save Profile.</span>`;
-        $("activeProfileBadge").textContent = "CUSTOM";
-        return;
-      }
-
-      const active = profiles.find((p) => p.id === state.activeProfileId);
-      $("activeProfileBadge").textContent = active ? active.name.toUpperCase() : "CUSTOM";
-
-      strip.innerHTML = profiles
-        .map(
-          (p) => `
-          <button type="button" class="prof-chip ${p.id === state.activeProfileId ? "active" : ""}" data-prof-id="${p.id}">
-            <span>${p.name}</span>
-            ${p.pin ? `<span style="opacity: 0.8;">#${p.pin}</span>` : ""}
-            ${p.backupCookie ? `<span title="Backup Failover Active">🛡️</span>` : ""}
-          </button>
-        `
-        )
-        .join("");
+    function startNewProfileMode() {
+      state.activeProfileId = null;
+      $("uiCookie").value = "";
+      $("backupCookie").value = "";
+      $("profileLabel").value = "";
+      $("addonName").value = "";
+      persistProfiles();
+      renderProfileMenu();
+      updateAll();
+      refreshCookieHealth(false);
+      $("profileMenu").classList.remove("open");
+      switchTab("page-config");
+      $("vaultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("profileLabel").focus();
+      $("cookieStatus").style.color = "var(--cyan)";
+      $("cookieStatus").textContent = "Enter a profile name and FebBox cookie, then tap Save Profile.";
     }
 
-    $("profileStrip").addEventListener("click", (e) => {
-      const chip = e.target.closest("[data-prof-id]");
-      if (!chip) return;
-      const found = profiles.find((p) => p.id === chip.dataset.profId);
+    $("avatarBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = $("profileMenu");
+      const open = !menu.classList.contains("open");
+      menu.classList.toggle("open", open);
+      $("avatarBtn").setAttribute("aria-expanded", String(open));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".topbar-right")) {
+        $("profileMenu").classList.remove("open");
+        $("avatarBtn").setAttribute("aria-expanded", "false");
+      }
+    });
+
+    $("profileMenuList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-prof-id]");
+      if (!btn) return;
+      const found = profiles.find((p) => p.id === btn.dataset.profId);
+      $("profileMenu").classList.remove("open");
       if (found) applyProfile(found, true);
     });
 
+    $("pmAddProfileBtn").addEventListener("click", startNewProfileMode);
     $("pingCookiesBtn").addEventListener("click", () => refreshCookieHealth(true));
 
     $("saveProfileBtn").addEventListener("click", () => {
@@ -1406,15 +1707,10 @@
         $("profileLabel").value.trim() ||
         $("addonName").value.trim() ||
         `Profile ${profiles.length + 1}`;
-      const pin = $("profilePin").value.trim().replace(/[^0-9]/g, "").slice(0, 6);
 
       let existingIdx = -1;
-      if (pin) existingIdx = profiles.findIndex((p) => p.pin === pin);
-      if (existingIdx < 0 && state.activeProfileId) {
-        const current = profiles.find((p) => p.id === state.activeProfileId);
-        if (current && current.uiCookie === rawCookie) {
-          existingIdx = profiles.findIndex((p) => p.id === state.activeProfileId);
-        }
+      if (state.activeProfileId) {
+        existingIdx = profiles.findIndex((p) => p.id === state.activeProfileId);
       }
       if (existingIdx < 0) {
         existingIdx = profiles.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
@@ -1423,7 +1719,6 @@
       const record = {
         id: existingIdx >= 0 ? profiles[existingIdx].id : `prof_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
-        pin,
         uiCookie: rawCookie,
         backupCookie: rawBackup,
         addonName: $("addonName").value.trim() || name,
@@ -1451,28 +1746,10 @@
         $("uiCookie").value = "";
         $("backupCookie").value = "";
         $("profileLabel").value = "";
-        $("profilePin").value = "";
-        renderProfileStrip();
+        renderProfileMenu();
         updateAll();
         refreshCookieHealth(false);
       }
-    });
-
-    $("unlockPinBtn").addEventListener("click", () => {
-      const pin = $("pinUnlockInput").value.trim();
-      if (!pin) return;
-      const match = profiles.find((p) => String(p.pin || "").trim() === pin);
-      if (match) {
-        $("pinUnlockInput").value = "";
-        applyProfile(match, true);
-      } else {
-        $("cookieStatus").style.color = "var(--red)";
-        $("cookieStatus").textContent = `No saved profile has PIN "${pin}".`;
-      }
-    });
-
-    $("pinUnlockInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") $("unlockPinBtn").click();
     });
 
     $("exportProfilesBtn").addEventListener("click", () => {
@@ -1503,7 +1780,6 @@
         profiles = imported.map((item, idx) => ({
           id: item.id || `imp_${Date.now()}_${idx}`,
           name: item.name || `Profile ${idx + 1}`,
-          pin: String(item.pin || "").replace(/[^0-9]/g, "").slice(0, 6),
           uiCookie: String(item.uiCookie || "").trim().replace(/^ui=/i, ""),
           backupCookie: String(item.backupCookie || "").trim().replace(/^ui=/i, ""),
           addonName: item.addonName || item.name || "",
@@ -1597,8 +1873,11 @@
 
     $("searchType").addEventListener("change", () => {
       $("episodeInputs").style.display = $("searchType").value === "series" ? "flex" : "none";
-      if ($("searchQuery").value.trim().length >= 2) {
-        fetchSearchSuggestions($("searchQuery").value.trim());
+      const q = $("searchQuery").value.trim();
+      if (q.length >= 2) {
+        fetchSearchSuggestions(q);
+      } else {
+        loadTrendingStrip();
       }
     });
 
@@ -1660,7 +1939,7 @@
 
       if (!hasAnyCookie) {
         statusEl.style.color = "var(--red)";
-        statusEl.textContent = "Cookie required — paste your FebBox ui cookie or select a profile.";
+        statusEl.textContent = "Cookie required — paste your FebBox ui cookie or pick a profile from the top-right circle.";
         manifestBox.classList.remove("ready");
         manifestBox.textContent = "Paste your FebBox ui cookie above to generate your CachedBox manifest URL.";
         installBtn.classList.add("disabled");
@@ -1707,6 +1986,73 @@
       const cleanPath = window.location.pathname.replace(/\/configure\/?$/, "").replace(/\/+$/, "");
       return `${window.location.origin}${cleanPath}/default`;
     }
+
+    async function loadTrendingStrip() {
+      const type = $("searchType").value;
+      const q = $("searchQuery").value.trim();
+      const section = $("trendingSection");
+
+      if (q.length > 0) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+      $("trendingLabel").textContent =
+        type === "series" ? "Trending Series (25)" : "Trending Movies (25)";
+
+      if (trendingCacheByType.has(type)) {
+        renderTrendingItems(trendingCacheByType.get(type));
+        return;
+      }
+
+      $("trendingStrip").innerHTML = `<div class="poster-sub">Loading trending titles...</div>`;
+      try {
+        const res = await fetch(`${getConfigBase()}/trending?type=${encodeURIComponent(type)}&limit=25`);
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results : [];
+        trendingCacheByType.set(type, items);
+        renderTrendingItems(items);
+      } catch {
+        $("trendingStrip").innerHTML = `<div class="poster-sub">Unable to load trending titles.</div>`;
+      }
+    }
+
+    function renderTrendingItems(items) {
+      if (!items || items.length === 0) {
+        $("trendingStrip").innerHTML = `<div class="poster-sub">No trending items right now.</div>`;
+        return;
+      }
+      $("trendingStrip").innerHTML = items
+        .map(
+          (item) => `
+          <div
+            class="trend-card"
+            data-trend-title="${encodeURIComponent(item.title)}"
+            data-trend-year="${item.year || ""}"
+          >
+            ${
+              item.poster
+                ? `<img class="trend-poster" src="${item.poster}" alt="${item.title}" loading="lazy" />`
+                : `<div class="trend-poster"></div>`
+            }
+            <div class="trend-info">
+              <div class="trend-title">${item.title}</div>
+              <div class="trend-year">${item.year || "—"} ${item.rating ? `• ★${item.rating}` : ""}</div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    $("trendingStrip").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-trend-title]");
+      if (!card) return;
+      $("searchQuery").value = decodeURIComponent(card.dataset.trendTitle || "");
+      $("searchYear").value = card.dataset.trendYear || "";
+      $("trendingSection").classList.add("hidden");
+      runTitleSearch();
+    });
 
     function renderSearchCards(list, type) {
       $("searchCount").textContent = String(list.length);
@@ -1803,6 +2149,13 @@
     $("searchQuery").addEventListener("input", () => {
       const q = $("searchQuery").value.trim();
       clearTimeout(suggestDebounceTimer);
+      if (!q) {
+        $("searchSuggestions").classList.remove("open");
+        $("searchSuggestions").innerHTML = "";
+        loadTrendingStrip();
+        return;
+      }
+      $("trendingSection").classList.add("hidden");
       suggestDebounceTimer = setTimeout(() => fetchSearchSuggestions(q), 280);
     });
 
@@ -1822,8 +2175,12 @@
       const type = $("searchType").value;
       const year = $("searchYear").value.trim();
       $("searchSuggestions").classList.remove("open");
-      if (!q) return;
+      if (!q) {
+        loadTrendingStrip();
+        return;
+      }
 
+      $("trendingSection").classList.add("hidden");
       $("searchResults").innerHTML = `<div class="poster-sub">Searching TMDB by title...</div>`;
       const params = new URLSearchParams({ q, type });
       if (year) params.set("year", year);
@@ -1839,7 +2196,6 @@
       if (e.key === "Enter") runTitleSearch();
     });
 
-    // Unified warm/cache runner that displays a pending skeleton card at the bottom of Cached + floating toast
     async function triggerWarmJob({ mediaType, cacheId, title, year, sourceBtn = null }) {
       const idParts = String(cacheId).split(":");
       const season = mediaType === "series" ? Number(idParts[2]) : null;
@@ -2011,7 +2367,6 @@
         })
         .join("");
 
-      // Pending/loading cards rendered right at the bottom of the Cached list
       const pendingHtml = pendingList
         .map(
           (job) => `
@@ -2113,7 +2468,7 @@
       const matchingProf = profiles.find((p) => p.uiCookie === currentVal);
       state.activeProfileId = matchingProf ? matchingProf.id : null;
       persistProfiles();
-      renderProfileStrip();
+      renderProfileMenu();
       updateAll();
       scheduleLiveHealthCheck();
       if ($("page-cached").classList.contains("active")) {
@@ -2134,7 +2489,7 @@
     });
 
     loadStorage();
-    renderProfileStrip();
+    renderProfileMenu();
     updateAll();
     refreshCookieHealth(false);
     loadCachedItems();
