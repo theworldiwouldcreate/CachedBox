@@ -3,6 +3,7 @@ import { formatStream } from "./formatter.js";
 import {
   checkFebboxCookieHealth,
   getShowboxStreams,
+  getTrendingTmdb,
   resolveMediaByIdOrTitle,
   searchTmdbByTitle,
 } from "./showbox.js";
@@ -30,6 +31,16 @@ function decodeConfig(encoded) {
   } catch {
     return {};
   }
+}
+
+function getTtlMinutesForType(config, mediaType) {
+  const baseTtl = Number(config.ttlMinutes) || 20;
+  if (mediaType === "series") {
+    const epTtl = Number(config.episodeTtlMinutes ?? baseTtl);
+    return Math.max(5, Math.min(Number.isFinite(epTtl) && epTtl > 0 ? epTtl : baseTtl, 180));
+  }
+  const movTtl = Number(config.movieTtlMinutes ?? Math.max(baseTtl, 60));
+  return Math.max(5, Math.min(Number.isFinite(movTtl) && movTtl > 0 ? movTtl : 60, 240));
 }
 
 async function sha256Hex(input = "", len = 16) {
@@ -97,7 +108,8 @@ function toStremioStream(raw, config, fromCache = false, usedBackup = false) {
 }
 
 function buildManifest(config) {
-  const ttl = Number(config.ttlMinutes) || 20;
+  const movTtl = getTtlMinutesForType(config, "movie");
+  const epTtl = getTtlMinutesForType(config, "series");
   const capGB = Math.min(Number(config.maxCacheGB) || 5, 10);
   const customName = String(config.addonName || config.n || "").trim();
   const displayName = customName ? `CachedBox (${customName})` : "CachedBox";
@@ -107,9 +119,9 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "2.0.0",
+    version: "2.2.0",
     name: displayName,
-    description: `Cache-first ShowBox streams with failover (${ttl}m TTL, ≤${capGB}GB cap).`,
+    description: `Movie ${movTtl}m / Ep ${epTtl}m cache (≤${capGB}GB cap).`,
     logo: LOGO_URL,
     resources: ["stream"],
     types: ["movie", "series"],
@@ -506,7 +518,7 @@ function scheduleBackgroundCacheWrite({
   canonicalSlug,
   ctx,
 }) {
-  const ttlMinutes = Math.max(5, Math.min(Number(config.ttlMinutes) || 20, 120));
+  const ttlMinutes = getTtlMinutesForType(config, mediaType);
   const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
   const episodeOrgMaxGB = Math.min(
     Number(config.episodeOrgMaxGB) || 3,
@@ -615,6 +627,7 @@ export default {
       "cache-status",
       "cookie-health",
       "search-title",
+      "trending",
       "warm",
       "cache-next",
       "extend",
@@ -644,6 +657,19 @@ export default {
       });
     }
 
+    if (rest[0] === "trending") {
+      const type = url.searchParams.get("type") || "movie";
+      const limit = Number(url.searchParams.get("limit")) || 25;
+      const items = await getTrendingTmdb(type, limit);
+      return new Response(JSON.stringify({ results: items }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=1800",
+        },
+      });
+    }
+
     if (rest[0] === "search-title") {
       const q = url.searchParams.get("q") || "";
       const type = url.searchParams.get("type") || "movie";
@@ -662,7 +688,6 @@ export default {
     const effectiveCookie = primaryCookie || backupCookie;
     const cHash = await sha256Hex(effectiveCookie, 16);
 
-    // Live health & remaining GB check for primary + backup cookies
     if (rest[0] === "cookie-health") {
       const qPrimary = url.searchParams.get("primary") ?? primaryCookie;
       const qBackup = url.searchParams.get("backup") ?? backupCookie;
