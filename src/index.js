@@ -3,6 +3,8 @@ import { formatStream } from "./formatter.js";
 import {
   checkFebboxCookieHealth,
   getShowboxStreams,
+  getTmdbSeasonEpisodes,
+  getTmdbTvSeasons,
   getTrendingTmdb,
   resolveMediaByIdOrTitle,
   searchTmdbByTitle,
@@ -119,7 +121,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "2.2.0",
+    version: "2.3.0",
     name: displayName,
     description: `Movie ${movTtl}m / Ep ${epTtl}m cache (≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -628,6 +630,8 @@ export default {
       "cookie-health",
       "search-title",
       "trending",
+      "tv-seasons",
+      "tv-episodes",
       "warm",
       "cache-next",
       "extend",
@@ -666,6 +670,31 @@ export default {
           ...CORS_HEADERS,
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "public, max-age=1800",
+        },
+      });
+    }
+
+    if (rest[0] === "tv-seasons") {
+      const tmdbId = url.searchParams.get("tmdbId") || "";
+      const info = await getTmdbTvSeasons(tmdbId);
+      return new Response(JSON.stringify(info || { seasons: [] }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    }
+
+    if (rest[0] === "tv-episodes") {
+      const tmdbId = url.searchParams.get("tmdbId") || "";
+      const season = Number(url.searchParams.get("season")) || 1;
+      const episodes = await getTmdbSeasonEpisodes(tmdbId, season);
+      return new Response(JSON.stringify({ episodes }), {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
         },
       });
     }
