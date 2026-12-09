@@ -97,6 +97,60 @@ export async function getTrendingTmdb(mediaType = "movie", limit = 25) {
   }
 }
 
+export async function getTmdbTvSeasons(tmdbId) {
+  const cleanId = String(tmdbId || "").replace(/^tmdb:/i, "").trim();
+  if (!cleanId) return null;
+
+  try {
+    const res = await fetch(
+      `${TMDB_BASE_URL}/tv/${encodeURIComponent(cleanId)}?api_key=${TMDB_API_KEY}`
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const rawSeasons = Array.isArray(data?.seasons) ? data.seasons : [];
+    const regularSeasons = rawSeasons.filter((s) => Number(s.season_number) > 0);
+    const chosen = regularSeasons.length > 0 ? regularSeasons : rawSeasons;
+
+    return {
+      tmdbId: String(data.id || cleanId),
+      title: data.name || data.original_name || "Series",
+      year: data.first_air_date ? String(data.first_air_date).slice(0, 4) : "",
+      seasons: chosen.map((s) => ({
+        seasonNumber: Number(s.season_number),
+        name: s.name || `Season ${s.season_number}`,
+        episodeCount: Number(s.episode_count) || 0,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getTmdbSeasonEpisodes(tmdbId, seasonNumber = 1) {
+  const cleanId = String(tmdbId || "").replace(/^tmdb:/i, "").trim();
+  const sNum = Number(seasonNumber) || 1;
+  if (!cleanId) return [];
+
+  try {
+    const res = await fetch(
+      `${TMDB_BASE_URL}/tv/${encodeURIComponent(cleanId)}/season/${sNum}?api_key=${TMDB_API_KEY}`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const episodes = Array.isArray(data?.episodes) ? data.episodes : [];
+
+    return episodes.map((ep) => ({
+      seasonNumber: Number(ep.season_number ?? sNum),
+      episodeNumber: Number(ep.episode_number),
+      name: ep.name || `Episode ${ep.episode_number}`,
+      airDate: ep.air_date || "",
+      still: ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : "",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function searchTmdbByTitle(query, mediaType = "movie", year = null) {
   const cleanQuery = String(query || "").trim();
   if (!cleanQuery) return [];
