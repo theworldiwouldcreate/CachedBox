@@ -144,7 +144,6 @@
       background: var(--red);
     }
 
-    /* YouTube / Netflix Circle Profile Avatar + Dropdown */
     .avatar-btn {
       width: 40px;
       height: 40px;
@@ -512,6 +511,170 @@
       color: var(--muted);
     }
 
+    /* Slide-Down Series Season & Horizontal Episode Selector */
+    .series-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid rgba(25, 167, 255, 0.45);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      animation: drawerSlideDown 0.24s var(--spring);
+      min-width: 0;
+    }
+
+    .series-drawer.open {
+      display: flex;
+    }
+
+    @keyframes drawerSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .season-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .season-pill {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring), background 0.14s ease;
+    }
+
+    .season-pill.active {
+      background: var(--cyan);
+      color: #061019;
+      border-color: var(--cyan);
+    }
+
+    .episode-strip {
+      display: flex;
+      gap: 11px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+    }
+
+    .episode-strip::-webkit-scrollbar,
+    .season-strip::-webkit-scrollbar,
+    .trending-strip::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .episode-strip::-webkit-scrollbar-thumb,
+    .season-strip::-webkit-scrollbar-thumb,
+    .trending-strip::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 138, 0.35);
+      border-radius: 999px;
+    }
+
+    .ep-card {
+      flex: 0 0 185px;
+      scroll-snap-align: start;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ep-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #101014;
+      overflow: hidden;
+    }
+
+    .ep-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ep-code-badge {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: rgba(8, 10, 14, 0.84);
+      color: var(--cyan);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.64rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    .ep-body {
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .ep-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      color: var(--ink);
+    }
+
+    .ep-cache-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: none;
+      background: var(--cyan);
+      color: #061019;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring);
+    }
+
+    .ep-cache-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ep-cache-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
     /* Non-Distracting Horizontal Trending Strip (25 Items) */
     .trending-section {
       display: flex;
@@ -544,15 +707,6 @@
       padding-bottom: 6px;
       scroll-snap-type: x mandatory;
       scrollbar-width: thin;
-    }
-
-    .trending-strip::-webkit-scrollbar {
-      height: 4px;
-    }
-
-    .trending-strip::-webkit-scrollbar-thumb {
-      background: rgba(128, 128, 138, 0.35);
-      border-radius: 999px;
     }
 
     .trend-card {
@@ -1073,7 +1227,6 @@
           <span id="themeLabel">Dark</span>
         </button>
 
-        <!-- YouTube / Netflix Circle Profile Switcher -->
         <button
           class="avatar-btn empty-prof"
           id="avatarBtn"
@@ -1291,7 +1444,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: TITLE SEARCH + 25-ITEM HORIZONTAL TRENDING STRIP -->
+    <!-- PAGE 2: TITLE SEARCH + SERIES SEASON/EPISODE DRAWER + 25-ITEM TRENDING STRIP -->
     <main class="page" id="page-search">
       <section class="tile">
         <div class="tile-head">
@@ -1324,11 +1477,6 @@
 
         <div class="suggestions-dropdown" id="searchSuggestions"></div>
 
-        <div class="input-row" id="episodeInputs" style="display: none;">
-          <input id="searchSeason" class="text-input" type="number" min="1" placeholder="Season (e.g. 1)" />
-          <input id="searchEpisode" class="text-input" type="number" min="1" placeholder="Episode (e.g. 1)" />
-        </div>
-
         <!-- Non-Distracting 25-Title Horizontal Trending Strip -->
         <div class="trending-section" id="trendingSection">
           <div class="trending-head">
@@ -1338,6 +1486,18 @@
           <div class="trending-strip" id="trendingStrip">
             <div class="poster-sub">Loading trending titles...</div>
           </div>
+        </div>
+      </section>
+
+      <!-- Slide-Down Season & Episode Picker Drawer for Series -->
+      <section class="series-drawer" id="seriesDrawer">
+        <div class="tile-head">
+          <span id="drawerSeriesTitle">Series Episodes</span>
+          <button type="button" class="mini-btn" id="closeDrawerBtn">Close</button>
+        </div>
+        <div class="season-strip" id="drawerSeasonStrip"></div>
+        <div class="episode-strip" id="drawerEpisodeStrip">
+          <div class="poster-sub">Select a season to load episodes...</div>
         </div>
       </section>
 
@@ -1403,6 +1563,9 @@
     const pendingCacheJobs = new Map();
     const extendSliderValues = new Map();
     const trendingCacheByType = new Map();
+    const seasonsCacheByTmdb = new Map();
+    const episodesCacheByKey = new Map();
+    let activeDrawerSeries = null;
     let healthDebounceTimer = null;
     let suggestDebounceTimer = null;
     let toastHideTimer = null;
@@ -1872,10 +2035,11 @@
     });
 
     $("searchType").addEventListener("change", () => {
-      $("episodeInputs").style.display = $("searchType").value === "series" ? "flex" : "none";
+      $("seriesDrawer").classList.remove("open");
       const q = $("searchQuery").value.trim();
       if (q.length >= 2) {
         fetchSearchSuggestions(q);
+        runTitleSearch();
       } else {
         loadTrendingStrip();
       }
@@ -1987,6 +2151,131 @@
       return `${window.location.origin}${cleanPath}/default`;
     }
 
+    /* Slide-Down Series Season & Episode Picker Logic */
+    async function openSeriesDrawer({ tmdbId, title, year = "" }) {
+      activeDrawerSeries = { tmdbId: String(tmdbId), title, year };
+      const drawer = $("seriesDrawer");
+      drawer.classList.add("open");
+      $("drawerSeriesTitle").textContent = `${title}${year ? ` (${year})` : ""}`;
+      $("drawerSeasonStrip").innerHTML = `<span class="poster-sub">Loading seasons...</span>`;
+      $("drawerEpisodeStrip").innerHTML = `<span class="poster-sub">Fetching episodes...</span>`;
+      drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      let seasonData = seasonsCacheByTmdb.get(String(tmdbId));
+      if (!seasonData) {
+        try {
+          const res = await fetch(`${getConfigBase()}/tv-seasons?tmdbId=${encodeURIComponent(tmdbId)}`);
+          seasonData = await res.json();
+          seasonsCacheByTmdb.set(String(tmdbId), seasonData);
+        } catch {
+          seasonData = { seasons: [] };
+        }
+      }
+
+      const seasons = Array.isArray(seasonData?.seasons) ? seasonData.seasons : [];
+      if (seasons.length === 0) {
+        $("drawerSeasonStrip").innerHTML = `<span class="poster-sub">No seasons found.</span>`;
+        $("drawerEpisodeStrip").innerHTML = "";
+        return;
+      }
+
+      const firstSeason = seasons[0].seasonNumber;
+      $("drawerSeasonStrip").innerHTML = seasons
+        .map(
+          (s) => `
+          <button
+            type="button"
+            class="season-pill ${s.seasonNumber === firstSeason ? "active" : ""}"
+            data-season-num="${s.seasonNumber}"
+          >S${String(s.seasonNumber).padStart(2, "0")} (${s.episodeCount})</button>
+        `
+        )
+        .join("");
+
+      await loadDrawerSeasonEpisodes(String(tmdbId), firstSeason);
+    }
+
+    async function loadDrawerSeasonEpisodes(tmdbId, seasonNum) {
+      const cacheKey = `${tmdbId}:S${seasonNum}`;
+      $("drawerEpisodeStrip").innerHTML = `<span class="poster-sub">Loading Season ${seasonNum} episodes...</span>`;
+
+      let episodes = episodesCacheByKey.get(cacheKey);
+      if (!episodes) {
+        try {
+          const res = await fetch(
+            `${getConfigBase()}/tv-episodes?tmdbId=${encodeURIComponent(tmdbId)}&season=${seasonNum}`
+          );
+          const data = await res.json();
+          episodes = Array.isArray(data?.episodes) ? data.episodes : [];
+          episodesCacheByKey.set(cacheKey, episodes);
+        } catch {
+          episodes = [];
+        }
+      }
+
+      if (episodes.length === 0) {
+        $("drawerEpisodeStrip").innerHTML = `<span class="poster-sub">No episodes listed for Season ${seasonNum}.</span>`;
+        return;
+      }
+
+      $("drawerEpisodeStrip").innerHTML = episodes
+        .map((ep) => {
+          const sPad = String(ep.seasonNumber).padStart(2, "0");
+          const ePad = String(ep.episodeNumber).padStart(2, "0");
+          const cacheId = `tmdb:${tmdbId}:${ep.seasonNumber}:${ep.episodeNumber}`;
+          const isPending = pendingCacheJobs.has(`series:${cacheId}`);
+          return `
+            <div class="ep-card">
+              <div class="ep-thumb-wrap">
+                ${
+                  ep.still
+                    ? `<img class="ep-thumb" src="${ep.still}" alt="${ep.name}" loading="lazy" />`
+                    : `<div class="ep-thumb"></div>`
+                }
+                <span class="ep-code-badge">S${sPad}E${ePad}</span>
+              </div>
+              <div class="ep-body">
+                <div class="ep-name" title="${ep.name}">${ep.name}</div>
+                <button
+                  type="button"
+                  class="ep-cache-btn"
+                  data-ep-cache-id="${cacheId}"
+                  ${isPending ? "disabled" : ""}
+                >${isPending ? "Caching..." : "Cache"}</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    $("closeDrawerBtn").addEventListener("click", () => {
+      $("seriesDrawer").classList.remove("open");
+      activeDrawerSeries = null;
+    });
+
+    $("drawerSeasonStrip").addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-season-num]");
+      if (!pill || !activeDrawerSeries) return;
+      const sNum = Number(pill.dataset.seasonNum);
+      document.querySelectorAll("#drawerSeasonStrip .season-pill").forEach((el) =>
+        el.classList.toggle("active", Number(el.dataset.seasonNum) === sNum)
+      );
+      loadDrawerSeasonEpisodes(activeDrawerSeries.tmdbId, sNum);
+    });
+
+    $("drawerEpisodeStrip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ep-cache-id]");
+      if (!btn || btn.disabled || !activeDrawerSeries) return;
+      triggerWarmJob({
+        mediaType: "series",
+        cacheId: btn.dataset.epCacheId,
+        title: activeDrawerSeries.title,
+        year: activeDrawerSeries.year,
+        sourceBtn: btn,
+      });
+    });
+
     async function loadTrendingStrip() {
       const type = $("searchType").value;
       const q = $("searchQuery").value.trim();
@@ -2027,6 +2316,8 @@
           (item) => `
           <div
             class="trend-card"
+            data-trend-tmdb="${item.tmdbId}"
+            data-trend-type="${item.mediaType || $("searchType").value}"
             data-trend-title="${encodeURIComponent(item.title)}"
             data-trend-year="${item.year || ""}"
           >
@@ -2048,8 +2339,18 @@
     $("trendingStrip").addEventListener("click", (e) => {
       const card = e.target.closest("[data-trend-title]");
       if (!card) return;
-      $("searchQuery").value = decodeURIComponent(card.dataset.trendTitle || "");
-      $("searchYear").value = card.dataset.trendYear || "";
+      const tType = card.dataset.trendType || $("searchType").value;
+      const tTitle = decodeURIComponent(card.dataset.trendTitle || "");
+      const tYear = card.dataset.trendYear || "";
+      const tTmdb = card.dataset.trendTmdb || "";
+
+      if (tType === "series" && tTmdb) {
+        openSeriesDrawer({ tmdbId: tTmdb, title: tTitle, year: tYear });
+        return;
+      }
+
+      $("searchQuery").value = tTitle;
+      $("searchYear").value = tYear;
       $("trendingSection").classList.add("hidden");
       runTitleSearch();
     });
@@ -2061,16 +2362,10 @@
         return;
       }
 
-      const sNum = $("searchSeason").value.trim() || "1";
-      const eNum = $("searchEpisode").value.trim() || "1";
-
       $("searchResults").innerHTML = list
         .map((item) => {
-          const idParam =
-            type === "series"
-              ? `tmdb:${item.tmdbId}:${sNum}:${eNum}`
-              : `tmdb:${item.tmdbId}`;
-          const btnLabel = type === "series" ? `Cache S${sNum}E${eNum}` : "Cache Now";
+          const isSeries = type === "series";
+          const btnLabel = isSeries ? "Episodes ▾" : "Cache Now";
           return `
             <div class="poster-card">
               ${
@@ -2084,10 +2379,10 @@
                 <button
                   type="button"
                   class="mini-btn accent"
-                  data-cache-type="${type}"
-                  data-cache-id="${idParam}"
-                  data-cache-title="${encodeURIComponent(item.title)}"
-                  data-cache-year="${item.year || ""}"
+                  data-item-type="${type}"
+                  data-item-tmdb="${item.tmdbId}"
+                  data-item-title="${encodeURIComponent(item.title)}"
+                  data-item-year="${item.year || ""}"
                 >${btnLabel}</button>
               </div>
             </div>
@@ -2124,6 +2419,7 @@
             <button
               type="button"
               class="suggestion-item"
+              data-suggest-tmdb="${item.tmdbId}"
               data-suggest-title="${encodeURIComponent(item.title)}"
               data-suggest-year="${item.year || ""}"
             >
@@ -2162,11 +2458,16 @@
     $("searchSuggestions").addEventListener("click", (e) => {
       const item = e.target.closest("[data-suggest-title]");
       if (!item) return;
-      $("searchQuery").value = decodeURIComponent(item.dataset.suggestTitle);
-      if (item.dataset.suggestYear) {
-        $("searchYear").value = item.dataset.suggestYear;
-      }
+      const title = decodeURIComponent(item.dataset.suggestTitle);
+      const year = item.dataset.suggestYear || "";
+      const tmdbId = item.dataset.suggestTmdb || "";
+      $("searchQuery").value = title;
+      if (year) $("searchYear").value = year;
       $("searchSuggestions").classList.remove("open");
+
+      if ($("searchType").value === "series" && tmdbId) {
+        openSeriesDrawer({ tmdbId, title, year });
+      }
       runTitleSearch();
     });
 
@@ -2270,13 +2571,23 @@
     }
 
     $("searchResults").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-cache-id]");
+      const btn = e.target.closest("[data-item-tmdb]");
       if (!btn || btn.disabled) return;
+      const iType = btn.dataset.itemType;
+      const iTmdb = btn.dataset.itemTmdb;
+      const iTitle = decodeURIComponent(btn.dataset.itemTitle || "");
+      const iYear = btn.dataset.itemYear || "";
+
+      if (iType === "series") {
+        openSeriesDrawer({ tmdbId: iTmdb, title: iTitle, year: iYear });
+        return;
+      }
+
       triggerWarmJob({
-        mediaType: btn.dataset.cacheType,
-        cacheId: btn.dataset.cacheId,
-        title: decodeURIComponent(btn.dataset.cacheTitle || ""),
-        year: btn.dataset.cacheYear || "",
+        mediaType: "movie",
+        cacheId: `tmdb:${iTmdb}`,
+        title: iTitle,
+        year: iYear,
         sourceBtn: btn,
       });
     });
