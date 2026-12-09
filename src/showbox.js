@@ -43,6 +43,60 @@ function resolveUiToken(rawInput = "") {
   return rawToken;
 }
 
+function mapTmdbItem(item, endpoint) {
+  const title =
+    endpoint === "tv"
+      ? item.name || item.original_name
+      : item.title || item.original_title;
+  const dateStr = endpoint === "tv" ? item.first_air_date : item.release_date;
+  const releaseYear = dateStr ? String(dateStr).slice(0, 4) : "";
+  return {
+    tmdbId: String(item.id),
+    mediaType: endpoint === "tv" ? "series" : "movie",
+    title: title || "Untitled",
+    year: releaseYear,
+    poster: item.poster_path
+      ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
+      : "",
+    backdrop: item.backdrop_path
+      ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+      : "",
+    overview: item.overview || "",
+    rating: item.vote_average ? Number(item.vote_average).toFixed(1) : "",
+  };
+}
+
+export async function getTrendingTmdb(mediaType = "movie", limit = 25) {
+  const endpoint = mediaType === "series" || mediaType === "tv" ? "tv" : "movie";
+  const maxItems = Math.max(10, Math.min(Number(limit) || 25, 40));
+
+  try {
+    const [res1, res2] = await Promise.all([
+      fetch(`${TMDB_BASE_URL}/trending/${endpoint}/day?api_key=${TMDB_API_KEY}&page=1`),
+      fetch(`${TMDB_BASE_URL}/trending/${endpoint}/day?api_key=${TMDB_API_KEY}&page=2`),
+    ]);
+
+    const data1 = res1.ok ? await res1.json().catch(() => ({})) : {};
+    const data2 = res2.ok ? await res2.json().catch(() => ({})) : {};
+    const combined = [
+      ...(Array.isArray(data1?.results) ? data1.results : []),
+      ...(Array.isArray(data2?.results) ? data2.results : []),
+    ];
+
+    const seen = new Set();
+    const out = [];
+    for (const raw of combined) {
+      if (!raw?.id || seen.has(raw.id)) continue;
+      seen.add(raw.id);
+      out.push(mapTmdbItem(raw, endpoint));
+      if (out.length >= maxItems) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export async function searchTmdbByTitle(query, mediaType = "movie", year = null) {
   const cleanQuery = String(query || "").trim();
   if (!cleanQuery) return [];
@@ -63,28 +117,7 @@ export async function searchTmdbByTitle(query, mediaType = "movie", year = null)
     if (!resp.ok) return [];
     const data = await resp.json();
     const results = Array.isArray(data?.results) ? data.results : [];
-    return results.slice(0, 12).map((item) => {
-      const title =
-        endpoint === "tv"
-          ? item.name || item.original_name
-          : item.title || item.original_title;
-      const dateStr = endpoint === "tv" ? item.first_air_date : item.release_date;
-      const releaseYear = dateStr ? String(dateStr).slice(0, 4) : "";
-      return {
-        tmdbId: String(item.id),
-        mediaType: endpoint === "tv" ? "series" : "movie",
-        title: title || "Untitled",
-        year: releaseYear,
-        poster: item.poster_path
-          ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
-          : "",
-        backdrop: item.backdrop_path
-          ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
-          : "",
-        overview: item.overview || "",
-        rating: item.vote_average ? Number(item.vote_average).toFixed(1) : "",
-      };
-    });
+    return results.slice(0, 12).map((item) => mapTmdbItem(item, endpoint));
   } catch {
     return [];
   }
@@ -596,7 +629,6 @@ export async function checkFebboxCookieHealth(rawCookie) {
       }
     }
 
-    // Do not invent 10.00 GB when FebBox doesn't return an explicit quota field
     return {
       configured: true,
       healthy: true,
