@@ -338,6 +338,7 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
       opacity: 0.78;
+      flex-wrap: wrap;
     }
 
     .badge-chip {
@@ -347,6 +348,32 @@
       color: var(--cyan);
       font-size: 0.66rem;
       opacity: 1;
+    }
+
+    .badge-chip.ok {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+    }
+
+    .badge-chip.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+    }
+
+    .caution-strip {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      line-height: 1.4;
+    }
+
+    .caution-strip.show {
+      display: block;
     }
 
     .input-row {
@@ -511,7 +538,6 @@
       color: var(--muted);
     }
 
-    /* Slide-Down Series Season & Horizontal Episode Selector */
     .series-drawer {
       display: none;
       flex-direction: column;
@@ -675,7 +701,6 @@
       cursor: default;
     }
 
-    /* Non-Distracting Horizontal Trending Strip (25 Items) */
     .trending-section {
       display: flex;
       flex-direction: column;
@@ -758,7 +783,6 @@
       color: var(--muted);
     }
 
-    /* Live Cookie Quota Meters */
     .quota-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1477,7 +1501,6 @@
 
         <div class="suggestions-dropdown" id="searchSuggestions"></div>
 
-        <!-- Non-Distracting 25-Title Horizontal Trending Strip -->
         <div class="trending-section" id="trendingSection">
           <div class="trending-head">
             <span id="trendingLabel">Trending Movies (25)</span>
@@ -1489,7 +1512,6 @@
         </div>
       </section>
 
-      <!-- Slide-Down Season & Episode Picker Drawer for Series -->
       <section class="series-drawer" id="seriesDrawer">
         <div class="tile-head">
           <span id="drawerSeriesTitle">Series Episodes</span>
@@ -1512,16 +1534,18 @@
       </section>
     </main>
 
-    <!-- PAGE 3: CACHED LIST -->
+    <!-- PAGE 3: CACHED LIST + SIMPLE KV/EDGE HEALTH PILL -->
     <main class="page" id="page-cached">
       <section class="tile">
         <div class="tile-head">
           <span>Active Cached Titles</span>
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span class="badge-chip ok" id="kvHealthBadge">EDGE + KV • 0/50</span>
             <span class="badge-chip" id="cachedCount">0 ITEMS</span>
             <button class="mini-btn danger" id="clearAllBtn" type="button">Clear All</button>
           </div>
         </div>
+        <div class="caution-strip" id="kvCautionBanner"></div>
         <div class="cached-list" id="cachedList">
           <div class="cached-id">Loading cached items...</div>
         </div>
@@ -1566,6 +1590,7 @@
     const seasonsCacheByTmdb = new Map();
     const episodesCacheByKey = new Map();
     let activeDrawerSeries = null;
+    let sessionKvWrites = 0;
     let healthDebounceTimer = null;
     let suggestDebounceTimer = null;
     let toastHideTimer = null;
@@ -1580,6 +1605,26 @@
       return clean.slice(0, 2).toUpperCase();
     }
 
+    function updateKvHealthIndicator(activeCount = 0) {
+      const badge = $("kvHealthBadge");
+      const banner = $("kvCautionBanner");
+      const highSlots = activeCount >= 40;
+      const highWrites = sessionKvWrites >= 20;
+
+      if (highSlots || highWrites) {
+        badge.className = "badge-chip warn";
+        badge.textContent = `EDGE + KV • ${activeCount}/50`;
+        banner.classList.add("show");
+        banner.textContent = highSlots
+          ? `Heads up: ${activeCount}/50 slots active for this profile (oldest entries trim automatically at 50).`
+          : `Heads up: ${sessionKvWrites} cache updates made this session — Free Cloudflare KV allows 1,000 writes/day across your account.`;
+      } else {
+        badge.className = "badge-chip ok";
+        badge.textContent = `EDGE + KV • ${activeCount}/50`;
+        banner.classList.remove("show");
+      }
+    }
+
     function showCacheToast(message, { spinning = true, autoHideMs = 0 } = {}) {
       clearTimeout(toastHideTimer);
       $("cacheToastMsg").textContent = message;
@@ -1592,6 +1637,19 @@
           }
         }, autoHideMs);
       }
+    }
+
+    function resetSearchView() {
+      clearTimeout(suggestDebounceTimer);
+      $("searchQuery").value = "";
+      $("searchYear").value = "";
+      $("searchSuggestions").classList.remove("open");
+      $("searchSuggestions").innerHTML = "";
+      $("seriesDrawer").classList.remove("open");
+      activeDrawerSeries = null;
+      $("searchCount").textContent = "0";
+      $("searchResults").innerHTML = `<div class="poster-sub">Search a title or tap any trending poster above.</div>`;
+      loadTrendingStrip();
     }
 
     function switchTab(targetPage) {
@@ -1802,10 +1860,8 @@
       renderProfileMenu();
       updateAll();
       refreshCookieHealth(false);
-
-      if ($("page-cached").classList.contains("active")) {
-        loadCachedItems();
-      }
+      resetSearchView();
+      loadCachedItems();
 
       if (announce) {
         $("cookieStatus").style.color = "var(--cyan)";
@@ -1823,6 +1879,9 @@
       renderProfileMenu();
       updateAll();
       refreshCookieHealth(false);
+      resetSearchView();
+      cachedItemsState = [];
+      renderCachedList();
       $("profileMenu").classList.remove("open");
       switchTab("page-config");
       $("vaultCard").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1912,6 +1971,7 @@
         renderProfileMenu();
         updateAll();
         refreshCookieHealth(false);
+        resetSearchView();
       }
     });
 
@@ -2151,7 +2211,6 @@
       return `${window.location.origin}${cleanPath}/default`;
     }
 
-    /* Slide-Down Series Season & Episode Picker Logic */
     async function openSeriesDrawer({ tmdbId, title, year = "" }) {
       activeDrawerSeries = { tmdbId: String(tmdbId), title, year };
       const drawer = $("seriesDrawer");
@@ -2537,6 +2596,10 @@
         const data = await res.json();
         const count = Number(data.cachedCount) || 0;
 
+        if (count > 0 && !data.alreadyCached) {
+          sessionKvWrites += 2;
+        }
+
         pendingCacheJobs.delete(jobKey);
         await loadCachedItems();
 
@@ -2606,6 +2669,8 @@
           remainingSec: Math.max(0, Math.floor((item.expiresAt - now) / 1000)),
         }))
         .filter((item) => item.remainingSec > 0);
+
+      updateKvHealthIndicator(live.length);
 
       const pendingList = [...pendingCacheJobs.values()];
       const totalCount = live.length + pendingList.length;
@@ -2721,6 +2786,7 @@
         const res = await fetch(`${getConfigBase()}/extend?${params.toString()}`);
         const data = await res.json().catch(() => ({}));
         if (data.ok && data.expiresAt) {
+          sessionKvWrites += 2;
           cachedItemsState = cachedItemsState.map((x) =>
             x.canonicalSlug === slug ? { ...x, expiresAt: Number(data.expiresAt) } : x
           );
@@ -2735,6 +2801,7 @@
         const slug = delBtn.dataset.evictSlug;
         delBtn.textContent = "Deleting...";
         await fetch(`${getConfigBase()}/evict?slug=${encodeURIComponent(slug)}`);
+        sessionKvWrites += 2;
         cachedItemsState = cachedItemsState.filter((x) => x.canonicalSlug !== slug);
         extendSliderValues.delete(slug);
         renderCachedList();
@@ -2756,7 +2823,9 @@
     $("clearAllBtn").addEventListener("click", async () => {
       if (cachedItemsState.length === 0) return;
       $("clearAllBtn").textContent = "Clearing...";
+      const removedCount = cachedItemsState.length;
       await fetch(`${getConfigBase()}/evict-all`);
+      sessionKvWrites += removedCount + 1;
       cachedItemsState = [];
       extendSliderValues.clear();
       renderCachedList();
