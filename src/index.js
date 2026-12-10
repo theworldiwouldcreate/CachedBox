@@ -125,7 +125,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "2.4.0",
+    version: "2.4.1",
     name: displayName,
     description: `Movie ${movTtl}m / Ep ${epTtl}m cache (≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -522,13 +522,23 @@ function parseSizeToMB(sizeStr = "") {
   return null;
 }
 
+function isOriginalQuality(st) {
+  const q = String(st?.quality || "").toUpperCase();
+  const n = String(st?.name || "").toUpperCase();
+  return q === "ORIGINAL" || q === "ORG" || n.includes("[ORIGINAL]") || n.includes(" ORG");
+}
+
 function pickSeasonBatchStreams(rawStreams = [], maxCacheGB = 5, episodeOrgMaxGB = 3) {
   const baseFiltered = selectStreamsForCache(rawStreams || [], "series", {
     maxCacheGB,
     episodeOrgMaxGB,
   });
-  const pool = baseFiltered.length > 0 ? baseFiltered : rawStreams || [];
-  if (pool.length === 0) return [];
+  const initialPool = baseFiltered.length > 0 ? baseFiltered : rawStreams || [];
+  if (initialPool.length === 0) return [];
+
+  // Prefer non-ORG transcoded streams (720p/1080p/480p) so multi-hour season caches don't hit short ORG token expiry
+  const nonOrgPool = initialPool.filter((st) => !isOriginalQuality(st));
+  const pool = nonOrgPool.length > 0 ? nonOrgPool : initialPool;
 
   const compactMatches = pool.filter((st) => {
     const mb = parseSizeToMB(st.size);
@@ -1052,7 +1062,6 @@ export default {
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
 
-      // Optional safe auto-drop of previous episode when moving forward in a series
       if (config.autoDropPrev && mediaType === "series" && season && episode && Number(episode) > 1) {
         const prevEp = Number(episode) - 1;
         const prevSlug = buildCanonicalSlug("series", resolved.tmdbId, season, prevEp);
