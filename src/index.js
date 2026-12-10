@@ -35,14 +35,18 @@ function decodeConfig(encoded) {
   }
 }
 
-function getTtlMinutesForType(config, mediaType) {
+function getTtlMinutesForType(config, mediaType, isSeasonBatch = false) {
   const baseTtl = Number(config.ttlMinutes) || 20;
+  if (isSeasonBatch) {
+    const seasonTtl = Number(config.seasonTtlMinutes ?? 1440);
+    return Math.max(15, Math.min(Number.isFinite(seasonTtl) && seasonTtl > 0 ? seasonTtl : 1440, 10080));
+  }
   if (mediaType === "series") {
     const epTtl = Number(config.episodeTtlMinutes ?? baseTtl);
-    return Math.max(5, Math.min(Number.isFinite(epTtl) && epTtl > 0 ? epTtl : baseTtl, 180));
+    return Math.max(5, Math.min(Number.isFinite(epTtl) && epTtl > 0 ? epTtl : baseTtl, 360));
   }
   const movTtl = Number(config.movieTtlMinutes ?? Math.max(baseTtl, 60));
-  return Math.max(5, Math.min(Number.isFinite(movTtl) && movTtl > 0 ? movTtl : 60, 240));
+  return Math.max(5, Math.min(Number.isFinite(movTtl) && movTtl > 0 ? movTtl : 60, 360));
 }
 
 async function sha256Hex(input = "", len = 16) {
@@ -110,8 +114,8 @@ function toStremioStream(raw, config, fromCache = false, usedBackup = false) {
 }
 
 function buildManifest(config) {
-  const movTtl = getTtlMinutesForType(config, "movie");
-  const epTtl = getTtlMinutesForType(config, "series");
+  const movTtl = getTtlMinutesForType(config, "movie", false);
+  const epTtl = getTtlMinutesForType(config, "series", false);
   const capGB = Math.min(Number(config.maxCacheGB) || 5, 10);
   const customName = String(config.addonName || config.n || "").trim();
   const displayName = customName ? `CachedBox (${customName})` : "CachedBox";
@@ -121,7 +125,7 @@ function buildManifest(config) {
 
   return {
     id: `org.theworldiwouldcreate.cachedbox.${safeId}`,
-    version: "2.3.0",
+    version: "2.4.0",
     name: displayName,
     description: `Movie ${movTtl}m / Ep ${epTtl}m cache (≤${capGB}GB cap).`,
     logo: LOGO_URL,
@@ -267,7 +271,7 @@ async function writeCanonicalCache(env, cHash, keyInfo, metaEntry, payloadObj, t
       .slice(0, 50);
 
     await env.CACHE_INDEX.put(kvIndexKey, JSON.stringify(cleanList), {
-      expirationTtl: 86400,
+      expirationTtl: Math.max(86400, ttlSec),
     });
   } catch {
     // Ignore KV write error
@@ -357,7 +361,7 @@ async function extendCachedEntry(env, cHash, canonicalSlug, addMinutes) {
       nextList.push(updatedMeta);
     }
     await env.CACHE_INDEX.put(`idx:${cHash}`, JSON.stringify(nextList), {
-      expirationTtl: 86400,
+      expirationTtl: Math.max(86400, newRemainingSec),
     });
   }
 
@@ -505,6 +509,52 @@ async function resolveTmdbForRequest(baseId, mediaType, customTitle = "", custom
   });
 }
 
+function parseSizeToMB(sizeStr = "") {
+  const s = String(sizeStr || "").trim();
+  const m = s.match(/([\d.]+)\s*(GB|MB|KB)/i);
+  if (!m) return null;
+  const num = parseFloat(m[1]);
+  if (!Number.isFinite(num)) return null;
+  const unit = m[2].toUpperCase();
+  if (unit === "GB") return num * 1024;
+  if (unit === "MB") return num;
+  if (unit === "KB") return num / 1024;
+  return null;
+}
+
+function pickSeasonBatchStreams(rawStreams = [], maxCacheGB = 5, episodeOrgMaxGB = 3) {
+  const baseFiltered = selectStreamsForCache(rawStreams || [], "series", {
+    maxCacheGB,
+    episodeOrgMaxGB,
+  });
+  const pool = baseFiltered.length > 0 ? baseFiltered : rawStreams || [];
+  if (pool.length === 0) return [];
+
+  const compactMatches = pool.filter((st) => {
+    const mb = parseSizeToMB(st.size);
+    const label = `${st.name || ""} ${st.title || ""}`.toLowerCase();
+    const isOtt = label.includes("web-dl") || label.includes("webrip") || label.includes("ott");
+    const capMB = isOtt ? 600 : 500;
+    return mb !== null && mb <= capMB;
+  });
+
+  if (compactMatches.length > 0) {
+    compactMatches.sort((a, b) => (parseSizeToMB(a.size) || 99999) - (parseSizeToMB(b.size) || 99999));
+    return compactMatches.slice(0, 2);
+  }
+
+  const hd720Matches = pool.filter((st) => st.quality === "720p");
+  if (hd720Matches.length > 0) {
+    hd720Matches.sort((a, b) => (parseSizeToMB(a.size) || 99999) - (parseSizeToMB(b.size) || 99999));
+    return hd720Matches.slice(0, 2);
+  }
+
+  const sortedBySize = [...pool].sort(
+    (a, b) => (parseSizeToMB(a.size) || 99999) - (parseSizeToMB(b.size) || 99999)
+  );
+  return sortedBySize.slice(0, 1);
+}
+
 function scheduleBackgroundCacheWrite({
   env,
   config,
@@ -519,18 +569,21 @@ function scheduleBackgroundCacheWrite({
   keyInfo,
   canonicalSlug,
   ctx,
+  isSeasonBatch = false,
 }) {
-  const ttlMinutes = getTtlMinutesForType(config, mediaType);
+  const ttlMinutes = getTtlMinutesForType(config, mediaType, isSeasonBatch);
   const maxCacheGB = Math.min(Number(config.maxCacheGB) || 5, 10);
   const episodeOrgMaxGB = Math.min(
     Number(config.episodeOrgMaxGB) || 3,
     maxCacheGB
   );
 
-  const cacheSubsetRaw = selectStreamsForCache(rawStreams || [], mediaType, {
-    maxCacheGB,
-    episodeOrgMaxGB,
-  });
+  const cacheSubsetRaw = isSeasonBatch
+    ? pickSeasonBatchStreams(rawStreams || [], maxCacheGB, episodeOrgMaxGB)
+    : selectStreamsForCache(rawStreams || [], mediaType, {
+        maxCacheGB,
+        episodeOrgMaxGB,
+      });
 
   const cachedStreams = cacheSubsetRaw.map((s) => toStremioStream(s, config, true));
   if (cachedStreams.length === 0) return 0;
@@ -878,6 +931,7 @@ export default {
       const rawId = decodeURIComponent(rest.slice(2).join("/").replace(/\.json$/i, ""));
       const customTitle = url.searchParams.get("title") || "";
       const customYear = url.searchParams.get("year") || null;
+      const isSeasonBatch = url.searchParams.get("seasonBatch") === "1";
       const { baseId, season, episode } = parseMediaParams(rawId);
 
       const resolved = await resolveTmdbForRequest(
@@ -942,6 +996,7 @@ export default {
         keyInfo,
         canonicalSlug,
         ctx,
+        isSeasonBatch,
       });
 
       const formatted = (rawStreams || []).map((s) =>
@@ -996,6 +1051,17 @@ export default {
 
       const canonicalSlug = buildCanonicalSlug(mediaType, resolved.tmdbId, season, episode);
       const keyInfo = await buildMediaCacheKey(cHash, canonicalSlug);
+
+      // Optional safe auto-drop of previous episode when moving forward in a series
+      if (config.autoDropPrev && mediaType === "series" && season && episode && Number(episode) > 1) {
+        const prevEp = Number(episode) - 1;
+        const prevSlug = buildCanonicalSlug("series", resolved.tmdbId, season, prevEp);
+        const prevKey = await buildMediaCacheKey(cHash, prevSlug);
+        const prevCached = await readCanonicalCache(env, prevKey);
+        if (prevCached && ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(evictSingleEntry(env, cHash, prevSlug));
+        }
+      }
 
       const nextEpCard =
         mediaType === "series" && season && episode
