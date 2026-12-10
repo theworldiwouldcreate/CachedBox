@@ -360,6 +360,38 @@
       color: var(--amber);
     }
 
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(128, 128, 138, 0.12);
+      border: 1px solid rgba(128, 128, 138, 0.22);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .toggle-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-pill.on {
+      background: var(--cyan);
+      color: #061019;
+      border-color: var(--cyan);
+    }
+
     .caution-strip {
       display: none;
       padding: 9px 12px;
@@ -572,6 +604,7 @@
       overflow-x: auto;
       padding-bottom: 4px;
       scrollbar-width: thin;
+      align-items: center;
     }
 
     .season-pill {
@@ -605,13 +638,15 @@
 
     .episode-strip::-webkit-scrollbar,
     .season-strip::-webkit-scrollbar,
-    .trending-strip::-webkit-scrollbar {
+    .trending-strip::-webkit-scrollbar,
+    .fav-strip::-webkit-scrollbar {
       height: 4px;
     }
 
     .episode-strip::-webkit-scrollbar-thumb,
     .season-strip::-webkit-scrollbar-thumb,
-    .trending-strip::-webkit-scrollbar-thumb {
+    .trending-strip::-webkit-scrollbar-thumb,
+    .fav-strip::-webkit-scrollbar-thumb {
       background: rgba(128, 128, 138, 0.35);
       border-radius: 999px;
     }
@@ -701,15 +736,17 @@
       cursor: default;
     }
 
-    .trending-section {
+    .trending-section,
+    .fav-section {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding-top: 4px;
+      padding-top: 6px;
       border-top: 1px solid var(--border);
     }
 
-    .trending-section.hidden {
+    .trending-section.hidden,
+    .fav-section.hidden {
       display: none;
     }
 
@@ -725,7 +762,8 @@
       color: var(--muted);
     }
 
-    .trending-strip {
+    .trending-strip,
+    .fav-strip {
       display: flex;
       gap: 10px;
       overflow-x: auto;
@@ -783,6 +821,25 @@
       color: var(--muted);
     }
 
+    .fav-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--ink);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fav-chip:active {
+      transform: scale(0.95);
+    }
+
     .quota-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -838,15 +895,15 @@
 
     .choice-pill {
       flex: 1 1 auto;
-      min-width: 58px;
+      min-width: 54px;
       text-align: center;
-      padding: 11px 10px;
+      padding: 10px 8px;
       border-radius: 14px;
       border: 1px solid var(--border);
       background: var(--card-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -1004,10 +1061,32 @@
       gap: 6px;
     }
 
+    .poster-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
     .poster-title {
       font-weight: 800;
       font-size: 0.84rem;
       line-height: 1.25;
+      flex: 1;
+    }
+
+    .fav-star-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.95rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .fav-star-btn.active {
+      color: var(--amber);
     }
 
     .poster-sub {
@@ -1324,6 +1403,11 @@
             <button class="mini-btn" id="toggleBackupVisBtn" type="button">Show</button>
           </div>
 
+          <div class="toggle-row">
+            <span>AUTO-DROP PREVIOUS EP ON PLAY</span>
+            <button type="button" class="toggle-pill" id="autoDropBtn">OFF</button>
+          </div>
+
           <div class="quota-grid">
             <div class="quota-card">
               <div class="quota-top">
@@ -1363,8 +1447,9 @@
           <div class="pill-group" id="movieTtlPills">
             <button type="button" class="choice-pill" data-val="30">30m</button>
             <button type="button" class="choice-pill active" data-val="60">60m</button>
-            <button type="button" class="choice-pill" data-val="90">90m</button>
-            <button type="button" class="choice-pill" data-val="120">120m</button>
+            <button type="button" class="choice-pill" data-val="120">2h</button>
+            <button type="button" class="choice-pill" data-val="240">4h</button>
+            <button type="button" class="choice-pill" data-val="360">6h</button>
           </div>
         </section>
 
@@ -1376,36 +1461,36 @@
           <div class="pill-group" id="epTtlPills">
             <button type="button" class="choice-pill" data-val="15">15m</button>
             <button type="button" class="choice-pill active" data-val="20">20m</button>
-            <button type="button" class="choice-pill" data-val="30">30m</button>
-            <button type="button" class="choice-pill" data-val="45">45m</button>
+            <button type="button" class="choice-pill" data-val="60">1h</button>
+            <button type="button" class="choice-pill" data-val="240">4h</button>
+            <button type="button" class="choice-pill" data-val="360">6h</button>
           </div>
         </section>
 
         <section class="tile">
           <div class="tile-head">
-            <span>Movie Cache Cap</span>
-            <span class="badge-chip" id="capBadge">5 GB</span>
+            <span>Season Batch TTL</span>
+            <span class="badge-chip" id="seasonTtlBadge">24H</span>
+          </div>
+          <div class="pill-group" id="seasonTtlPills">
+            <button type="button" class="choice-pill" data-val="360">6h</button>
+            <button type="button" class="choice-pill" data-val="720">12h</button>
+            <button type="button" class="choice-pill active" data-val="1440">24h</button>
+            <button type="button" class="choice-pill" data-val="4320">3d</button>
+            <button type="button" class="choice-pill" data-val="10080">7d</button>
+          </div>
+        </section>
+
+        <section class="tile">
+          <div class="tile-head">
+            <span>Movie &amp; Ep Size Caps</span>
+            <span class="badge-chip" id="capBadge">5 GB / 3 GB</span>
           </div>
           <div class="pill-group" id="capPills">
             <button type="button" class="choice-pill" data-val="3">3 GB</button>
-            <button type="button" class="choice-pill" data-val="4">4 GB</button>
             <button type="button" class="choice-pill active" data-val="5">5 GB</button>
             <button type="button" class="choice-pill" data-val="8">8 GB</button>
             <button type="button" class="choice-pill" data-val="10">10 GB</button>
-          </div>
-        </section>
-
-        <section class="tile">
-          <div class="tile-head">
-            <span>Episode ORG Cap</span>
-            <span class="badge-chip" id="epOrgBadge">3 GB</span>
-          </div>
-          <div class="pill-group" id="epOrgPills">
-            <button type="button" class="choice-pill" data-val="1.5">1.5 GB</button>
-            <button type="button" class="choice-pill" data-val="2">2 GB</button>
-            <button type="button" class="choice-pill active" data-val="3">3 GB</button>
-            <button type="button" class="choice-pill" data-val="4">4 GB</button>
-            <button type="button" class="choice-pill" data-val="5">5 GB</button>
           </div>
         </section>
 
@@ -1468,7 +1553,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: TITLE SEARCH + SERIES SEASON/EPISODE DRAWER + 25-ITEM TRENDING STRIP -->
+    <!-- PAGE 2: TITLE SEARCH + FAVORITES + TRENDING + MATCHES + EPISODES BELOW -->
     <main class="page" id="page-search">
       <section class="tile">
         <div class="tile-head">
@@ -1501,6 +1586,16 @@
 
         <div class="suggestions-dropdown" id="searchSuggestions"></div>
 
+        <!-- Compact Favorites Strip (Only Visible When Favorites Exist) -->
+        <div class="fav-section hidden" id="favSection">
+          <div class="trending-head">
+            <span>Favorites</span>
+            <span id="favCountLabel">0</span>
+          </div>
+          <div class="fav-strip" id="favStrip"></div>
+        </div>
+
+        <!-- Non-Distracting 25-Title Horizontal Trending Strip -->
         <div class="trending-section" id="trendingSection">
           <div class="trending-head">
             <span id="trendingLabel">Trending Movies (25)</span>
@@ -1512,17 +1607,7 @@
         </div>
       </section>
 
-      <section class="series-drawer" id="seriesDrawer">
-        <div class="tile-head">
-          <span id="drawerSeriesTitle">Series Episodes</span>
-          <button type="button" class="mini-btn" id="closeDrawerBtn">Close</button>
-        </div>
-        <div class="season-strip" id="drawerSeasonStrip"></div>
-        <div class="episode-strip" id="drawerEpisodeStrip">
-          <div class="poster-sub">Select a season to load episodes...</div>
-        </div>
-      </section>
-
+      <!-- Searched Title Matches Above Drawer -->
       <section class="tile">
         <div class="tile-head">
           <span>Title Matches</span>
@@ -1532,9 +1617,25 @@
           <div class="poster-sub">Search a title or tap any trending poster above.</div>
         </div>
       </section>
+
+      <!-- Season & Episode Drawer Placed Below Selected Title / Matches -->
+      <section class="series-drawer" id="seriesDrawer">
+        <div class="tile-head">
+          <span id="drawerSeriesTitle">Series Episodes</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="mini-btn accent" id="cacheSeasonBtn">Cache Season</button>
+            <button type="button" class="mini-btn danger" id="stopBatchBtn" style="display:none;">Stop</button>
+            <button type="button" class="mini-btn" id="closeDrawerBtn">Close</button>
+          </div>
+        </div>
+        <div class="season-strip" id="drawerSeasonStrip"></div>
+        <div class="episode-strip" id="drawerEpisodeStrip">
+          <div class="poster-sub">Select a season to load episodes...</div>
+        </div>
+      </section>
     </main>
 
-    <!-- PAGE 3: CACHED LIST + SIMPLE KV/EDGE HEALTH PILL -->
+    <!-- PAGE 3: CACHED LIST -->
     <main class="page" id="page-cached">
       <section class="tile">
         <div class="tile-head">
@@ -1572,17 +1673,21 @@
     const $ = (id) => document.getElementById(id);
     const STORAGE_KEY = "cachedbox_profiles_v2";
     const ACTIVE_KEY = "cachedbox_active_profile_v2";
+    const FAV_KEY = "cachedbox_favorites_v1";
 
     let state = {
       movieTtlMinutes: 60,
       episodeTtlMinutes: 20,
+      seasonTtlMinutes: 1440,
       maxCacheGB: 5,
       episodeOrgMaxGB: 3,
+      autoDropPrev: false,
       formatter: "pawplay",
       activeProfileId: null,
     };
 
     let profiles = [];
+    let favorites = [];
     let cachedItemsState = [];
     const pendingCacheJobs = new Map();
     const extendSliderValues = new Map();
@@ -1590,10 +1695,17 @@
     const seasonsCacheByTmdb = new Map();
     const episodesCacheByKey = new Map();
     let activeDrawerSeries = null;
+    let activeDrawerSeason = null;
+    let seasonBatchCancelFlag = false;
+    let isSeasonBatchRunning = false;
     let sessionKvWrites = 0;
     let healthDebounceTimer = null;
     let suggestDebounceTimer = null;
     let toastHideTimer = null;
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
 
     function getInitials(name = "") {
       const clean = String(name || "").trim();
@@ -1604,6 +1716,100 @@
       }
       return clean.slice(0, 2).toUpperCase();
     }
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAV_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        favorites = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        favorites = [];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+      } catch {
+        // Ignore
+      }
+    }
+
+    function isFavorite(type, tmdbId) {
+      return favorites.some((f) => f.mediaType === type && String(f.tmdbId) === String(tmdbId));
+    }
+
+    function toggleFavorite({ mediaType, tmdbId, title, year = "" }) {
+      const idx = favorites.findIndex(
+        (f) => f.mediaType === mediaType && String(f.tmdbId) === String(tmdbId)
+      );
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+      } else {
+        favorites.unshift({ mediaType, tmdbId: String(tmdbId), title, year });
+        favorites = favorites.slice(0, 30);
+      }
+      saveFavorites();
+      renderFavoritesStrip();
+      document.querySelectorAll(`[data-fav-toggle="${mediaType}:${tmdbId}"]`).forEach((btn) => {
+        const active = isFavorite(mediaType, tmdbId);
+        btn.classList.toggle("active", active);
+        btn.textContent = active ? "★" : "☆";
+      });
+    }
+
+    function renderFavoritesStrip() {
+      const section = $("favSection");
+      const q = $("searchQuery").value.trim();
+      if (favorites.length === 0 || q.length > 0) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+      $("favCountLabel").textContent = String(favorites.length);
+      $("favStrip").innerHTML = favorites
+        .map(
+          (f) => `
+          <button
+            type="button"
+            class="fav-chip"
+            data-fav-open-type="${f.mediaType}"
+            data-fav-open-tmdb="${f.tmdbId}"
+            data-fav-open-title="${encodeURIComponent(f.title)}"
+            data-fav-open-year="${f.year || ""}"
+          >
+            <span style="color: var(--amber);">★</span>
+            <span>${f.title}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--muted);">
+              ${f.mediaType === "series" ? "SHOW" : "MOVIE"}
+            </span>
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    $("favStrip").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-fav-open-tmdb]");
+      if (!chip) return;
+      const fType = chip.dataset.favOpenType || "movie";
+      const fTmdb = chip.dataset.favOpenTmdb || "";
+      const fTitle = decodeURIComponent(chip.dataset.favOpenTitle || "");
+      const fYear = chip.dataset.favOpenYear || "";
+
+      if (fType === "series" && fTmdb) {
+        $("searchType").value = "series";
+        openSeriesDrawer({ tmdbId: fTmdb, title: fTitle, year: fYear });
+        return;
+      }
+
+      $("searchType").value = "movie";
+      $("searchQuery").value = fTitle;
+      if (fYear) $("searchYear").value = fYear;
+      $("trendingSection").classList.add("hidden");
+      $("favSection").classList.add("hidden");
+      runTitleSearch();
+    });
 
     function updateKvHealthIndicator(activeCount = 0) {
       const badge = $("kvHealthBadge");
@@ -1632,7 +1838,7 @@
       $("cacheToast").classList.add("show");
       if (autoHideMs > 0) {
         toastHideTimer = setTimeout(() => {
-          if (pendingCacheJobs.size === 0) {
+          if (pendingCacheJobs.size === 0 && !isSeasonBatchRunning) {
             $("cacheToast").classList.remove("show");
           }
         }, autoHideMs);
@@ -1640,6 +1846,10 @@
     }
 
     function resetSearchView() {
+      seasonBatchCancelFlag = true;
+      isSeasonBatchRunning = false;
+      $("stopBatchBtn").style.display = "none";
+      $("cacheSeasonBtn").disabled = false;
       clearTimeout(suggestDebounceTimer);
       $("searchQuery").value = "";
       $("searchYear").value = "";
@@ -1647,8 +1857,10 @@
       $("searchSuggestions").innerHTML = "";
       $("seriesDrawer").classList.remove("open");
       activeDrawerSeries = null;
+      activeDrawerSeason = null;
       $("searchCount").textContent = "0";
       $("searchResults").innerHTML = `<div class="poster-sub">Search a title or tap any trending poster above.</div>`;
+      renderFavoritesStrip();
       loadTrendingStrip();
     }
 
@@ -1669,6 +1881,7 @@
         renderCachedList();
         loadCachedItems();
       } else if (targetPage === "page-search") {
+        renderFavoritesStrip();
         loadTrendingStrip();
       }
     }
@@ -1712,6 +1925,12 @@
       document.querySelectorAll(`#${groupId} .choice-pill`).forEach((btn) => {
         btn.classList.toggle("active", Number(btn.dataset.val) === Number(val));
       });
+    }
+
+    function syncAutoDropUi() {
+      const btn = $("autoDropBtn");
+      btn.classList.toggle("on", Boolean(state.autoDropPrev));
+      btn.textContent = state.autoDropPrev ? "ON" : "OFF";
     }
 
     function renderQuotaMeter(textEl, barEl, info, emptyLabel = "NONE") {
@@ -1839,8 +2058,10 @@
       state.activeProfileId = prof.id;
       state.movieTtlMinutes = Number(prof.movieTtlMinutes ?? prof.ttlMinutes) || 60;
       state.episodeTtlMinutes = Number(prof.episodeTtlMinutes ?? prof.ttlMinutes) || 20;
+      state.seasonTtlMinutes = Number(prof.seasonTtlMinutes) || 1440;
       state.maxCacheGB = Number(prof.maxCacheGB) || 5;
       state.episodeOrgMaxGB = Number(prof.episodeOrgMaxGB) || 3;
+      state.autoDropPrev = Boolean(prof.autoDropPrev);
       state.formatter = prof.formatter || "pawplay";
 
       $("uiCookie").value = prof.uiCookie || "";
@@ -1850,8 +2071,9 @@
 
       selectPill("movieTtlPills", state.movieTtlMinutes);
       selectPill("epTtlPills", state.episodeTtlMinutes);
+      selectPill("seasonTtlPills", state.seasonTtlMinutes);
       selectPill("capPills", state.maxCacheGB);
-      selectPill("epOrgPills", state.episodeOrgMaxGB);
+      syncAutoDropUi();
       document.querySelectorAll(".fmt-btn").forEach((el) => {
         el.classList.toggle("active", el.dataset.fmt === state.formatter);
       });
@@ -1871,6 +2093,8 @@
 
     function startNewProfileMode() {
       state.activeProfileId = null;
+      state.autoDropPrev = false;
+      syncAutoDropUi();
       $("uiCookie").value = "";
       $("backupCookie").value = "";
       $("profileLabel").value = "";
@@ -1889,6 +2113,12 @@
       $("cookieStatus").style.color = "var(--cyan)";
       $("cookieStatus").textContent = "Enter a profile name and FebBox cookie, then tap Save Profile.";
     }
+
+    $("autoDropBtn").addEventListener("click", () => {
+      state.autoDropPrev = !state.autoDropPrev;
+      syncAutoDropUi();
+      updateAll();
+    });
 
     $("avatarBtn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1946,8 +2176,10 @@
         addonName: $("addonName").value.trim() || name,
         movieTtlMinutes: state.movieTtlMinutes,
         episodeTtlMinutes: state.episodeTtlMinutes,
+        seasonTtlMinutes: state.seasonTtlMinutes,
         maxCacheGB: state.maxCacheGB,
         episodeOrgMaxGB: state.episodeOrgMaxGB,
+        autoDropPrev: state.autoDropPrev,
         formatter: state.formatter,
       };
 
@@ -1976,7 +2208,7 @@
     });
 
     $("exportProfilesBtn").addEventListener("click", () => {
-      const payload = JSON.stringify({ version: 2, profiles }, null, 2);
+      const payload = JSON.stringify({ version: 3, profiles, favorites }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2000,6 +2232,11 @@
         if (!Array.isArray(imported) || imported.length === 0) {
           throw new Error("No profiles in file");
         }
+        if (Array.isArray(parsed.favorites)) {
+          favorites = parsed.favorites;
+          saveFavorites();
+          renderFavoritesStrip();
+        }
         profiles = imported.map((item, idx) => ({
           id: item.id || `imp_${Date.now()}_${idx}`,
           name: item.name || `Profile ${idx + 1}`,
@@ -2008,8 +2245,10 @@
           addonName: item.addonName || item.name || "",
           movieTtlMinutes: Number(item.movieTtlMinutes ?? item.ttlMinutes) || 60,
           episodeTtlMinutes: Number(item.episodeTtlMinutes ?? item.ttlMinutes) || 20,
+          seasonTtlMinutes: Number(item.seasonTtlMinutes) || 1440,
           maxCacheGB: Number(item.maxCacheGB) || 5,
           episodeOrgMaxGB: Number(item.episodeOrgMaxGB) || 3,
+          autoDropPrev: Boolean(item.autoDropPrev),
           formatter: item.formatter || "pawplay",
         }));
         applyProfile(profiles[0], false);
@@ -2066,23 +2305,20 @@
       updateAll();
     });
 
+    $("seasonTtlPills").addEventListener("click", (e) => {
+      const pill = e.target.closest(".choice-pill");
+      if (!pill) return;
+      state.seasonTtlMinutes = Number(pill.dataset.val);
+      selectPill("seasonTtlPills", state.seasonTtlMinutes);
+      updateAll();
+    });
+
     $("capPills").addEventListener("click", (e) => {
       const pill = e.target.closest(".choice-pill");
       if (!pill) return;
       state.maxCacheGB = Number(pill.dataset.val);
-      if (state.episodeOrgMaxGB > state.maxCacheGB) {
-        state.episodeOrgMaxGB = state.maxCacheGB;
-        selectPill("epOrgPills", state.episodeOrgMaxGB);
-      }
+      state.episodeOrgMaxGB = Math.min(3, state.maxCacheGB);
       selectPill("capPills", state.maxCacheGB);
-      updateAll();
-    });
-
-    $("epOrgPills").addEventListener("click", (e) => {
-      const pill = e.target.closest(".choice-pill");
-      if (!pill) return;
-      state.episodeOrgMaxGB = Math.min(Number(pill.dataset.val), state.maxCacheGB);
-      selectPill("epOrgPills", state.episodeOrgMaxGB);
       updateAll();
     });
 
@@ -2101,6 +2337,7 @@
         fetchSearchSuggestions(q);
         runTitleSearch();
       } else {
+        renderFavoritesStrip();
         loadTrendingStrip();
       }
     });
@@ -2112,10 +2349,16 @@
         .replace(/=+$/, "");
     }
 
+    function formatMinsLabel(mins) {
+      if (mins >= 1440) return `${Math.round(mins / 1440)}D`;
+      if (mins >= 60 && mins % 60 === 0) return `${mins / 60}H`;
+      return `${mins}M`;
+    }
+
     function updatePreview(label) {
       const sourceTag = label ? `ShowBox (${label})` : "ShowBox";
       const upperLabel = label ? label.toUpperCase() : "SHOWBOX";
-      const file = "Pantheon.S01E05.720p.WEB-DL.mkv";
+      const file = "Gravity.Falls.S01E01.720p.WEB-DL.mkv";
 
       let name = "";
       let title = "";
@@ -2143,10 +2386,10 @@
       const hasAnyCookie = Boolean(rawCookie || backupCookie);
       const addonName = $("addonName").value.trim();
 
-      $("movieTtlBadge").textContent = `${state.movieTtlMinutes} MIN`;
-      $("epTtlBadge").textContent = `${state.episodeTtlMinutes} MIN`;
-      $("capBadge").textContent = `${state.maxCacheGB} GB`;
-      $("epOrgBadge").textContent = `${state.episodeOrgMaxGB} GB`;
+      $("movieTtlBadge").textContent = formatMinsLabel(state.movieTtlMinutes);
+      $("epTtlBadge").textContent = formatMinsLabel(state.episodeTtlMinutes);
+      $("seasonTtlBadge").textContent = formatMinsLabel(state.seasonTtlMinutes);
+      $("capBadge").textContent = `${state.maxCacheGB} GB / ${state.episodeOrgMaxGB} GB`;
       $("searchProfileTag").textContent = hasAnyCookie
         ? addonName
           ? addonName.toUpperCase()
@@ -2175,19 +2418,19 @@
 
       statusEl.style.color = "var(--green)";
       statusEl.textContent = backupCookie
-        ? "Primary + Backup Failover cookies active."
-        : rawCookie.startsWith("eyJ")
-        ? "Encrypted eyJ cookie active — auto-decrypts on edge."
-        : "Primary UI cookie active.";
+        ? `Primary + Backup active • Auto-Drop ${state.autoDropPrev ? "ON" : "OFF"}.`
+        : `Primary cookie active • Auto-Drop ${state.autoDropPrev ? "ON" : "OFF"}.`;
 
       const configObj = {
         ...(rawCookie ? { uiCookie: rawCookie } : {}),
         ...(backupCookie ? { backupCookie } : {}),
         movieTtlMinutes: state.movieTtlMinutes,
         episodeTtlMinutes: state.episodeTtlMinutes,
+        seasonTtlMinutes: state.seasonTtlMinutes,
         ttlMinutes: state.episodeTtlMinutes,
         maxCacheGB: state.maxCacheGB,
         episodeOrgMaxGB: state.episodeOrgMaxGB,
+        autoDropPrev: Boolean(state.autoDropPrev),
         formatter: state.formatter,
         ...(addonName ? { addonName } : {}),
       };
@@ -2218,7 +2461,7 @@
       $("drawerSeriesTitle").textContent = `${title}${year ? ` (${year})` : ""}`;
       $("drawerSeasonStrip").innerHTML = `<span class="poster-sub">Loading seasons...</span>`;
       $("drawerEpisodeStrip").innerHTML = `<span class="poster-sub">Fetching episodes...</span>`;
-      drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      drawer.scrollIntoView({ behavior: "smooth", block: "start" });
 
       let seasonData = seasonsCacheByTmdb.get(String(tmdbId));
       if (!seasonData) {
@@ -2255,6 +2498,7 @@
     }
 
     async function loadDrawerSeasonEpisodes(tmdbId, seasonNum) {
+      activeDrawerSeason = Number(seasonNum);
       const cacheKey = `${tmdbId}:S${seasonNum}`;
       $("drawerEpisodeStrip").innerHTML = `<span class="poster-sub">Loading Season ${seasonNum} episodes...</span>`;
 
@@ -2308,14 +2552,92 @@
         .join("");
     }
 
+    // Strict 1-by-1 single-season batch runner with 2.5s breather & zero cross-season spill
+    $("cacheSeasonBtn").addEventListener("click", async () => {
+      if (!activeDrawerSeries || !activeDrawerSeason || isSeasonBatchRunning) return;
+      const lockedSeries = { ...activeDrawerSeries };
+      const lockedSeason = Number(activeDrawerSeason);
+      const cacheKey = `${lockedSeries.tmdbId}:S${lockedSeason}`;
+      const episodes = episodesCacheByKey.get(cacheKey) || [];
+      if (episodes.length === 0) return;
+
+      // Snapshot strictly the episode numbers belonging to this single season
+      const episodeNumbers = [...new Set(
+        episodes
+          .filter((ep) => Number(ep.seasonNumber) === lockedSeason)
+          .map((ep) => Number(ep.episodeNumber))
+          .filter((n) => Number.isFinite(n) && n > 0)
+      )];
+
+      if (episodeNumbers.length === 0) return;
+
+      seasonBatchCancelFlag = false;
+      isSeasonBatchRunning = true;
+      $("cacheSeasonBtn").disabled = true;
+      $("stopBatchBtn").style.display = "inline-block";
+
+      for (let i = 0; i < episodeNumbers.length; i++) {
+        if (seasonBatchCancelFlag) break;
+        // Stop immediately if user switched away from this series/season
+        if (
+          !activeDrawerSeries ||
+          activeDrawerSeries.tmdbId !== lockedSeries.tmdbId ||
+          Number(activeDrawerSeason) !== lockedSeason
+        ) {
+          break;
+        }
+
+        const epNum = episodeNumbers[i];
+        const cacheId = `tmdb:${lockedSeries.tmdbId}:${lockedSeason}:${epNum}`;
+        const sPad = String(lockedSeason).padStart(2, "0");
+        const ePad = String(epNum).padStart(2, "0");
+
+        showCacheToast(
+          `Season S${sPad}: caching E${ePad} (${i + 1}/${episodeNumbers.length})...`,
+          { spinning: true }
+        );
+
+        await triggerWarmJob({
+          mediaType: "series",
+          cacheId,
+          title: lockedSeries.title,
+          year: lockedSeries.year,
+          isSeasonBatch: true,
+        });
+
+        if (seasonBatchCancelFlag || i === episodeNumbers.length - 1) break;
+        await sleep(2500);
+      }
+
+      const stoppedEarly = seasonBatchCancelFlag;
+      isSeasonBatchRunning = false;
+      seasonBatchCancelFlag = false;
+      $("cacheSeasonBtn").disabled = false;
+      $("stopBatchBtn").style.display = "none";
+
+      showCacheToast(
+        stoppedEarly
+          ? `Stopped S${String(lockedSeason).padStart(2, "0")} batch.`
+          : `Finished S${String(lockedSeason).padStart(2, "0")} (${episodeNumbers.length} eps).`,
+        { spinning: false, autoHideMs: 3500 }
+      );
+    });
+
+    $("stopBatchBtn").addEventListener("click", () => {
+      seasonBatchCancelFlag = true;
+    });
+
     $("closeDrawerBtn").addEventListener("click", () => {
+      seasonBatchCancelFlag = true;
       $("seriesDrawer").classList.remove("open");
       activeDrawerSeries = null;
+      activeDrawerSeason = null;
     });
 
     $("drawerSeasonStrip").addEventListener("click", (e) => {
       const pill = e.target.closest("[data-season-num]");
       if (!pill || !activeDrawerSeries) return;
+      seasonBatchCancelFlag = true;
       const sNum = Number(pill.dataset.seasonNum);
       document.querySelectorAll("#drawerSeasonStrip .season-pill").forEach((el) =>
         el.classList.toggle("active", Number(el.dataset.seasonNum) === sNum)
@@ -2411,6 +2733,7 @@
       $("searchQuery").value = tTitle;
       $("searchYear").value = tYear;
       $("trendingSection").classList.add("hidden");
+      $("favSection").classList.add("hidden");
       runTitleSearch();
     });
 
@@ -2425,6 +2748,7 @@
         .map((item) => {
           const isSeries = type === "series";
           const btnLabel = isSeries ? "Episodes ▾" : "Cache Now";
+          const starred = isFavorite(type, item.tmdbId);
           return `
             <div class="poster-card">
               ${
@@ -2433,7 +2757,19 @@
                   : `<div class="poster-img"></div>`
               }
               <div class="poster-meta">
-                <div class="poster-title">${item.title}</div>
+                <div class="poster-title-row">
+                  <div class="poster-title">${item.title}</div>
+                  <button
+                    type="button"
+                    class="fav-star-btn ${starred ? "active" : ""}"
+                    data-fav-toggle="${type}:${item.tmdbId}"
+                    data-fav-type="${type}"
+                    data-fav-tmdb="${item.tmdbId}"
+                    data-fav-title="${encodeURIComponent(item.title)}"
+                    data-fav-year="${item.year || ""}"
+                    title="Favorite"
+                  >${starred ? "★" : "☆"}</button>
+                </div>
                 <div class="poster-sub">${item.year || "—"} ${item.rating ? `• ★ ${item.rating}` : ""}</div>
                 <button
                   type="button"
@@ -2507,10 +2843,12 @@
       if (!q) {
         $("searchSuggestions").classList.remove("open");
         $("searchSuggestions").innerHTML = "";
+        renderFavoritesStrip();
         loadTrendingStrip();
         return;
       }
       $("trendingSection").classList.add("hidden");
+      $("favSection").classList.add("hidden");
       suggestDebounceTimer = setTimeout(() => fetchSearchSuggestions(q), 280);
     });
 
@@ -2536,11 +2874,13 @@
       const year = $("searchYear").value.trim();
       $("searchSuggestions").classList.remove("open");
       if (!q) {
+        renderFavoritesStrip();
         loadTrendingStrip();
         return;
       }
 
       $("trendingSection").classList.add("hidden");
+      $("favSection").classList.add("hidden");
       $("searchResults").innerHTML = `<div class="poster-sub">Searching TMDB by title...</div>`;
       const params = new URLSearchParams({ q, type });
       if (year) params.set("year", year);
@@ -2556,7 +2896,14 @@
       if (e.key === "Enter") runTitleSearch();
     });
 
-    async function triggerWarmJob({ mediaType, cacheId, title, year, sourceBtn = null }) {
+    async function triggerWarmJob({
+      mediaType,
+      cacheId,
+      title,
+      year,
+      sourceBtn = null,
+      isSeasonBatch = false,
+    }) {
       const idParts = String(cacheId).split(":");
       const season = mediaType === "series" ? Number(idParts[2]) : null;
       const episode = mediaType === "series" ? Number(idParts[3]) : null;
@@ -2575,7 +2922,9 @@
         season,
         episode,
         displayLabel,
-        statusText: "Fetching links & caching...",
+        statusText: isSeasonBatch
+          ? `Season batch (${formatMinsLabel(state.seasonTtlMinutes)} TTL)...`
+          : "Fetching links & caching...",
       });
 
       if (sourceBtn) {
@@ -2584,11 +2933,14 @@
       }
 
       renderCachedList();
-      showCacheToast(`Caching ${displayLabel}...`, { spinning: true });
+      if (!isSeasonBatch) {
+        showCacheToast(`Caching ${displayLabel}...`, { spinning: true });
+      }
 
       try {
         const qs = new URLSearchParams({ title });
         if (year) qs.set("year", year);
+        if (isSeasonBatch) qs.set("seasonBatch", "1");
 
         const res = await fetch(
           `${getConfigBase()}/warm/${encodeURIComponent(mediaType)}/${encodeURIComponent(cacheId)}?${qs.toString()}`
@@ -2608,16 +2960,18 @@
           sourceBtn.textContent = count > 0 ? `Cached (${count})` : "No Links";
         }
 
-        if (count > 0) {
-          showCacheToast(`Cached ${displayLabel} (${count} link${count === 1 ? "" : "s"})!`, {
-            spinning: false,
-            autoHideMs: 4000,
-          });
-        } else {
-          showCacheToast(`No links found for ${displayLabel}.`, {
-            spinning: false,
-            autoHideMs: 3500,
-          });
+        if (!isSeasonBatch) {
+          if (count > 0) {
+            showCacheToast(`Cached ${displayLabel} (${count} link${count === 1 ? "" : "s"})!`, {
+              spinning: false,
+              autoHideMs: 4000,
+            });
+          } else {
+            showCacheToast(`No links found for ${displayLabel}.`, {
+              spinning: false,
+              autoHideMs: 3500,
+            });
+          }
         }
       } catch {
         pendingCacheJobs.delete(jobKey);
@@ -2626,14 +2980,27 @@
           sourceBtn.disabled = false;
           sourceBtn.textContent = "Retry";
         }
-        showCacheToast(`Failed caching ${displayLabel}.`, {
-          spinning: false,
-          autoHideMs: 3500,
-        });
+        if (!isSeasonBatch) {
+          showCacheToast(`Failed caching ${displayLabel}.`, {
+            spinning: false,
+            autoHideMs: 3500,
+          });
+        }
       }
     }
 
     $("searchResults").addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-fav-toggle]");
+      if (favBtn) {
+        toggleFavorite({
+          mediaType: favBtn.dataset.favType,
+          tmdbId: favBtn.dataset.favTmdb,
+          title: decodeURIComponent(favBtn.dataset.favTitle || ""),
+          year: favBtn.dataset.favYear || "",
+        });
+        return;
+      }
+
       const btn = e.target.closest("[data-item-tmdb]");
       if (!btn || btn.disabled) return;
       const iType = btn.dataset.itemType;
@@ -2656,6 +3023,11 @@
     });
 
     function formatRemaining(sec) {
+      if (sec >= 3600) {
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        return `${hrs}h ${String(mins).padStart(2, "0")}m left`;
+      }
       const mins = Math.floor(sec / 60);
       const rem = sec % 60;
       return `${mins}m ${String(rem).padStart(2, "0")}s left`;
@@ -2868,8 +3240,10 @@
       setTimeout(() => ($("stateBadge").textContent = "READY"), 1500);
     });
 
+    loadFavorites();
     loadStorage();
     renderProfileMenu();
+    renderFavoritesStrip();
     updateAll();
     refreshCookieHealth(false);
     loadCachedItems();
