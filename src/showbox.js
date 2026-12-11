@@ -11,8 +11,16 @@ const WORKING_HEADERS = {
   "Accept-Language": "en-US,en;q=0.9",
 };
 
+export function normalizeUiToken(rawInput = "") {
+  if (typeof rawInput !== "string") return "";
+  const trimmed = rawInput.trim();
+  return trimmed.toLowerCase().startsWith("ui=")
+    ? trimmed.slice(3).trim()
+    : trimmed;
+}
+
 function resolveUiToken(rawInput = "") {
-  const rawToken = String(rawInput || "").trim().replace(/^ui=/i, "");
+  const rawToken = normalizeUiToken(rawInput);
   if (!rawToken) return "";
 
   if (rawToken.startsWith("eyJ")) {
@@ -566,141 +574,84 @@ export async function getShowboxStreams(
 }
 
 export async function checkFebboxCookieHealth(rawCookie) {
-  const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
+  const rawClean = normalizeUiToken(rawCookie);
   const decryptedUid = resolveUiToken(rawClean);
-  const candidates = [...new Set([rawClean, decryptedUid].filter(Boolean))];
+  const candidates = [...new Set([decryptedUid, rawClean].filter(Boolean))];
 
   if (candidates.length === 0) {
     return {
       configured: false,
       healthy: false,
       status: "EMPTY",
-      limitGB: 10,
+      limitGB: 0,
       usedGB: 0,
       remainingGB: 0,
+      isVip: false,
       latencyMs: 0,
     };
   }
 
   const started = Date.now();
+  let lastStatus = "UNREACHABLE";
 
-  const toGB = (val) => {
-    if (val === null || val === undefined) return null;
-    if (typeof val === "string") {
-      const m = val.match(/([\d.]+)\s*(TB|GB|MB|KB|B)?/i);
-      if (!m) return null;
-      const num = parseFloat(m[1]);
-      const unit = (m[2] || "").toUpperCase();
-      if (!Number.isFinite(num) || num < 0) return null;
-      if (unit === "TB") return num * 1024;
-      if (unit === "GB") return num;
-      if (unit === "MB") return num / 1024;
-      if (unit === "KB") return num / (1024 * 1024);
-      if (unit === "B") return num / (1024 * 1024 * 1024);
-      return num > 100 ? num / 1024 : num;
-    }
-    const n = Number(val);
-    if (!Number.isFinite(n) || n < 0) return null;
-    if (n > 1024 * 1024 * 10) return n / (1024 * 1024 * 1024);
-    if (n > 100) return n / 1024;
-    return n;
-  };
+  for (const token of candidates) {
+    try {
+      const resp = await fetch("https://www.febbox.com/console/user_cards", {
+        method: "GET",
+        headers: {
+          "User-Agent": WORKING_HEADERS["User-Agent"],
+          "X-Requested-With": "XMLHttpRequest",
+          Accept: "application/json, text/javascript, */*; q=0.01",
+          Cookie: `ui=${token}`,
+          Referer: "https://www.febbox.com/",
+        },
+        signal: AbortSignal.timeout(12000),
+      });
 
-  const findQuotaInObject = (obj) => {
-    if (!obj || typeof obj !== "object") return null;
-    for (const [k, v] of Object.entries(obj)) {
-      const key = k.toLowerCase();
-      if (
-        key.includes("left") ||
-        key.includes("remain") ||
-        key.includes("free") ||
-        key.includes("flow") ||
-        key.includes("traffic") ||
-        key.includes("quota") ||
-        key.includes("used")
-      ) {
-        const parsed = toGB(v);
-        if (parsed !== null && parsed >= 0) {
-          return { key, parsed };
-        }
+      if (!resp.ok) {
+        lastStatus = `HTTP_${resp.status}`;
+        continue;
       }
-      if (v && typeof v === "object") {
-        const nested = findQuotaInObject(v);
-        if (nested) return nested;
+
+      const json = await resp.json().catch(() => null);
+      const flow = json && json.data && json.data.flow;
+      if (!flow) {
+        lastStatus = "INVALID_SHAPE";
+        continue;
       }
-    }
-    return null;
-  };
 
-  try {
-    const endpoints = [
-      "https://www.febbox.com/console/user_cards",
-      "https://www.febbox.com/console/user_info",
-      "https://www.febbox.com/file/file_share_list?share_key=0gs7OIdo",
-    ];
+      const limitMB = Number(flow.traffic_limit_mb) || 0;
+      const usageMB = Number(flow.traffic_usage_mb) || 0;
+      const remainingMB = Math.max(0, limitMB - usageMB);
+      const limitGB = Number((limitMB / 1024).toFixed(2));
+      const usedGB = Number((usageMB / 1024).toFixed(2));
+      const remainingGB = Number((remainingMB / 1024).toFixed(2));
+      const isVip = Boolean(flow.is_vip);
+      const healthy = isVip || remainingMB > 50;
 
-    for (const token of candidates) {
-      const headers = {
-        Cookie: `ui=${token}`,
-        ...WORKING_HEADERS,
-        Referer: "https://www.febbox.com/",
-        Origin: "https://www.febbox.com",
+      return {
+        configured: true,
+        healthy,
+        status: healthy ? "ACTIVE" : "QUOTA_LOW",
+        limitGB,
+        usedGB,
+        remainingGB,
+        isVip,
+        latencyMs: Date.now() - started,
       };
-
-      for (const ep of endpoints) {
-        const res = await fetch(ep, { headers });
-        if (!res.ok) continue;
-        const text = await res.text().catch(() => "");
-        if (!text || text.includes("<!DOCTYPE html>")) continue;
-
-        const json = JSON.parse(text);
-        const data = json?.data ?? json?.user ?? json;
-        const match = findQuotaInObject(data);
-
-        if (match) {
-          const limitGB = 10;
-          const remainingGB = Number(
-            Math.max(
-              0,
-              Math.min(
-                limitGB,
-                match.key.includes("used") ? limitGB - match.parsed : match.parsed
-              )
-            ).toFixed(2)
-          );
-          const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
-
-          return {
-            configured: true,
-            healthy: remainingGB > 0.05,
-            status: "ACTIVE",
-            limitGB,
-            usedGB,
-            remainingGB,
-            latencyMs: Date.now() - started,
-          };
-        }
-      }
+    } catch {
+      lastStatus = "UNREACHABLE";
     }
-
-    return {
-      configured: true,
-      healthy: true,
-      status: "QUOTA_UNAVAILABLE",
-      limitGB: 10,
-      usedGB: 0,
-      remainingGB: 0,
-      latencyMs: Date.now() - started,
-    };
-  } catch {
-    return {
-      configured: true,
-      healthy: false,
-      status: "UNREACHABLE",
-      limitGB: 10,
-      usedGB: 0,
-      remainingGB: 0,
-      latencyMs: Date.now() - started,
-    };
   }
+
+  return {
+    configured: true,
+    healthy: false,
+    status: lastStatus,
+    limitGB: 0,
+    usedGB: 0,
+    remainingGB: 0,
+    isVip: false,
+    latencyMs: Date.now() - started,
+  };
 }
