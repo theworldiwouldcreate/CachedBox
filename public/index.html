@@ -35,6 +35,7 @@
       --shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
       --radius: 22px;
       --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --jelly: cubic-bezier(0.22, 1.85, 0.36, 0.85);
     }
 
     html[data-theme="light"] {
@@ -113,7 +114,7 @@
       gap: 16px;
     }
 
-    /* Geometric Graphic Header Banner inspired by 6677_2.png */
+    /* Geometric Graphic Header Banner */
     .geo-banner {
       height: 76px;
       border-radius: 20px;
@@ -1194,6 +1195,7 @@
       color: var(--muted);
     }
 
+    /* Theme-Colored Jelly Quota Meters */
     .quota-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1228,17 +1230,42 @@
 
     .quota-bar-bg {
       width: 100%;
-      height: 7px;
+      height: 10px;
       border-radius: 999px;
-      background: rgba(128, 128, 138, 0.25);
+      background: rgba(128, 128, 138, 0.24);
       overflow: hidden;
+      padding: 1px;
     }
 
     .quota-bar-fill {
       height: 100%;
       border-radius: 999px;
-      background: var(--green);
-      transition: width 0.35s ease, background-color 0.25s ease;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+      transform-origin: left center;
+      transition: width 0.55s var(--jelly), background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .quota-bar-fill.jelly-wobble {
+      animation: jellyStretch 0.78s var(--jelly);
+    }
+
+    @keyframes jellyStretch {
+      0% {
+        transform: scaleX(0.65) scaleY(1.38);
+      }
+      28% {
+        transform: scaleX(1.08) scaleY(0.72);
+      }
+      52% {
+        transform: scaleX(0.95) scaleY(1.22);
+      }
+      76% {
+        transform: scaleX(1.03) scaleY(0.88);
+      }
+      100% {
+        transform: scaleX(1) scaleY(1);
+      }
     }
 
     .pill-group {
@@ -1521,7 +1548,6 @@
       gap: 10px;
     }
 
-    /* Preset Time-Add Buttons Row (+20m to +4h) */
     .add-time-row {
       display: flex;
       align-items: center;
@@ -2148,6 +2174,16 @@
       } catch {
         // Ignore
       }
+      triggerQuotaJellyWobble();
+    }
+
+    function triggerQuotaJellyWobble() {
+      [$("primaryQuotaBar"), $("backupQuotaBar")].forEach((bar) => {
+        if (!bar) return;
+        bar.classList.remove("jelly-wobble");
+        void bar.offsetWidth;
+        bar.classList.add("jelly-wobble");
+      });
     }
 
     function applyAccentColor(accentName) {
@@ -2159,6 +2195,7 @@
       document.querySelectorAll("#accentSwatches .swatch-dot").forEach((dot) => {
         dot.classList.toggle("active", dot.dataset.swatch === chosen);
       });
+      triggerQuotaJellyWobble();
     }
 
     async function acquireWakeLock() {
@@ -2511,6 +2548,7 @@
         textEl.style.color = "var(--muted)";
         textEl.textContent = emptyLabel;
         barEl.style.width = "0%";
+        barEl.style.background = "var(--accent)";
         return;
       }
       if (!info.healthy) {
@@ -2518,17 +2556,17 @@
         textEl.textContent = `${info.status} (${info.latencyMs}ms)`;
         barEl.style.width = "100%";
         barEl.style.background = "var(--red)";
+        triggerQuotaJellyWobble();
         return;
       }
 
       const denomGB = info.limitGB > 0 ? info.limitGB : 10;
       const pct = Math.max(0, Math.min(100, (info.remainingGB / denomGB) * 100));
-      textEl.style.color =
-        pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
+      textEl.style.color = "var(--accent)";
       textEl.textContent = `${info.remainingGB.toFixed(2)} / ${denomGB.toFixed(1)} GB LEFT (${info.latencyMs}ms)`;
       barEl.style.width = `${pct}%`;
-      barEl.style.background =
-        pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
+      barEl.style.background = "var(--accent)";
+      triggerQuotaJellyWobble();
     }
 
     async function refreshCookieHealth(manual = false) {
