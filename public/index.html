@@ -9,37 +9,85 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0c0c0e;
-      --grid-line: rgba(255, 255, 255, 0.028);
-      --card: #151519;
-      --card-elevated: #1e1e24;
-      --card-contrast: #f4f4f1;
-      --ink: #f5f5f3;
-      --ink-contrast: #111113;
-      --muted: #8e8e95;
-      --cyan: #19a7ff;
-      --cyan-glow: rgba(25, 167, 255, 0.34);
-      --purple: #a855f7;
-      --red: #ff3b30;
+      /* Default Profile Accent (Teal/Cyan-Teal geometric editorial) */
+      --accent: #0ea5a4;
+      --accent-strong: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.16);
+      --accent-glow: rgba(20, 184, 166, 0.34);
+      --accent-ink: #041414;
+
+      --geo-purple: #7c3aed;
+      --geo-coral: #f43f5e;
+      --geo-gold: #eab308;
+      --geo-cobalt: #2563eb;
+
+      --bg: #0f1014;
+      --surface: #181a20;
+      --surface-elevated: #22252e;
+      --surface-contrast: #f7f7f5;
+      --ink: #f7f7f5;
+      --ink-contrast: #121317;
+      --muted: #9a9da8;
+      --red: #ef4444;
       --green: #22c55e;
       --amber: #f59e0b;
-      --border: rgba(255, 255, 255, 0.08);
-      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      --border: rgba(255, 255, 255, 0.09);
+      --shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
       --radius: 22px;
       --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     html[data-theme="light"] {
-      --bg: #e7e7e4;
-      --grid-line: rgba(0, 0, 0, 0.045);
-      --card: #f6f6f3;
-      --card-elevated: #ffffff;
-      --card-contrast: #141416;
-      --ink: #111113;
-      --ink-contrast: #f5f5f3;
-      --muted: #5d5d64;
-      --border: rgba(0, 0, 0, 0.09);
-      --shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+      --bg: #f1f3f5;
+      --surface: #ffffff;
+      --surface-elevated: #f8f9fa;
+      --surface-contrast: #14161c;
+      --ink: #121317;
+      --ink-contrast: #f7f7f5;
+      --muted: #5c606c;
+      --border: rgba(18, 19, 23, 0.1);
+      --shadow: 0 10px 26px rgba(18, 19, 23, 0.07);
+    }
+
+    /* Profile Universal Accent Palettes */
+    html[data-accent="purple"] {
+      --accent: #8b5cf6;
+      --accent-strong: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-glow: rgba(139, 92, 246, 0.35);
+      --accent-ink: #ffffff;
+    }
+
+    html[data-accent="teal"] {
+      --accent: #0ea5a4;
+      --accent-strong: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.16);
+      --accent-glow: rgba(20, 184, 166, 0.34);
+      --accent-ink: #041414;
+    }
+
+    html[data-accent="coral"] {
+      --accent: #f43f5e;
+      --accent-strong: #e11d48;
+      --accent-soft: rgba(244, 63, 94, 0.16);
+      --accent-glow: rgba(244, 63, 94, 0.34);
+      --accent-ink: #ffffff;
+    }
+
+    html[data-accent="amber"] {
+      --accent: #eab308;
+      --accent-strong: #ca8a04;
+      --accent-soft: rgba(234, 179, 8, 0.17);
+      --accent-glow: rgba(234, 179, 8, 0.32);
+      --accent-ink: #141205;
+    }
+
+    html[data-accent="cobalt"] {
+      --accent: #3b82f6;
+      --accent-strong: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-glow: rgba(59, 130, 246, 0.34);
+      --accent-ink: #ffffff;
     }
 
     * {
@@ -51,14 +99,11 @@
 
     body {
       background-color: var(--bg);
-      background-image:
-        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-      background-size: 28px 28px;
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 16px 14px 112px;
+      padding: 16px 14px 114px;
       min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     .container {
@@ -68,12 +113,86 @@
       gap: 16px;
     }
 
+    /* Geometric Graphic Header Banner inspired by 6677_2.png */
+    .geo-banner {
+      height: 76px;
+      border-radius: 20px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 1fr 0.9fr;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .geo-cell-1 {
+      background: var(--geo-cobalt);
+      position: relative;
+    }
+
+    .geo-cell-1::after {
+      content: "";
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: var(--geo-gold);
+      right: -14px;
+      bottom: -14px;
+    }
+
+    .geo-cell-2 {
+      background: var(--geo-purple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .geo-cell-2::after {
+      content: "";
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 8px solid var(--geo-coral);
+    }
+
+    .geo-cell-3 {
+      background: #0f766e;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .geo-cell-3::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 14px;
+      background: var(--accent-strong);
+      opacity: 0.85;
+    }
+
+    .geo-cell-4 {
+      background: var(--geo-gold);
+      position: relative;
+    }
+
+    .geo-cell-4::after {
+      content: "";
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 0 999px 0 0;
+      background: var(--geo-coral);
+      left: 0;
+      bottom: 0;
+    }
+
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 16px;
@@ -91,24 +210,26 @@
     .brand-logo {
       width: 44px;
       height: 44px;
-      border-radius: 13px;
+      border-radius: 14px;
       object-fit: cover;
+      border: 2px solid var(--accent);
     }
 
     .brand-name {
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 900;
-      font-size: 1.6rem;
+      font-size: 1.65rem;
       line-height: 1;
+      letter-spacing: 0.01em;
     }
 
     .brand-name span {
-      color: var(--cyan);
+      color: var(--accent);
     }
 
     .brand-meta {
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
@@ -126,43 +247,43 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 8px 12px;
       font-family: "JetBrains Mono", monospace;
       font-size: 0.68rem;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       cursor: pointer;
     }
 
     .orb {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: var(--red);
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
     }
 
     .avatar-btn {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      border: 2px solid var(--cyan);
-      background: linear-gradient(135deg, #19a7ff, #0b5ed7);
-      color: #041019;
+      border: 2px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 900;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       letter-spacing: 0.03em;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      position: relative;
-      box-shadow: 0 4px 14px var(--cyan-glow);
-      transition: transform 0.16s var(--spring);
+      box-shadow: 0 6px 16px var(--accent-glow);
+      transition: transform 0.16s var(--spring), background-color 0.2s ease;
     }
 
     .avatar-btn:active {
@@ -170,7 +291,7 @@
     }
 
     .avatar-btn.empty-prof {
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       border-color: var(--border);
       box-shadow: none;
@@ -178,14 +299,14 @@
 
     .profile-menu {
       position: absolute;
-      top: 50px;
+      top: 52px;
       right: 0;
-      width: 255px;
-      background: var(--card-elevated);
+      width: 268px;
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 8px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
       display: none;
       flex-direction: column;
       gap: 4px;
@@ -214,7 +335,7 @@
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
-      border-radius: 12px;
+      border-radius: 13px;
       border: none;
       background: transparent;
       color: var(--ink);
@@ -228,20 +349,20 @@
 
     .pm-item:hover,
     .pm-item:active {
-      background: rgba(25, 167, 255, 0.14);
+      background: var(--accent-soft);
     }
 
     .pm-item.active {
-      background: rgba(25, 167, 255, 0.18);
-      color: var(--cyan);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .pm-circle {
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: rgba(25, 167, 255, 0.2);
-      color: var(--cyan);
+      background: var(--accent-soft);
+      color: var(--accent);
       font-family: "Barlow Condensed", sans-serif;
       font-weight: 900;
       font-size: 0.85rem;
@@ -252,16 +373,16 @@
     }
 
     .pm-item.active .pm-circle {
-      background: var(--cyan);
-      color: #05111b;
+      background: var(--accent);
+      color: var(--accent-ink);
     }
 
     .pm-add-circle {
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      border: 1px dashed var(--cyan);
-      color: var(--cyan);
+      border: 1px dashed var(--accent);
+      color: var(--accent);
       font-size: 1rem;
       font-weight: 800;
       display: inline-flex;
@@ -304,7 +425,7 @@
       text-transform: uppercase;
       letter-spacing: 0.12em;
       color: var(--muted);
-      padding: 4px 4px 0;
+      padding: 2px 4px 0;
     }
 
     .section-divider-label::after {
@@ -327,7 +448,7 @@
     }
 
     .tile {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
@@ -344,25 +465,9 @@
     }
 
     .tile.contrast {
-      background: var(--card-contrast);
+      background: var(--surface-contrast);
       color: var(--ink-contrast);
       border-color: transparent;
-    }
-
-    .tile.accent-movie {
-      border-left: 3px solid var(--cyan);
-    }
-
-    .tile.accent-series {
-      border-left: 3px solid var(--purple);
-    }
-
-    .tile.accent-batch {
-      border-left: 3px solid var(--amber);
-    }
-
-    .tile.accent-style {
-      border-left: 3px solid var(--green);
     }
 
     .tile-head {
@@ -378,58 +483,19 @@
       flex-wrap: wrap;
     }
 
-    .tile-title-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .cat-tag {
-      font-size: 0.6rem;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(128, 128, 138, 0.16);
-      color: var(--muted);
-    }
-
-    .cat-tag.movie {
-      background: rgba(25, 167, 255, 0.16);
-      color: var(--cyan);
-    }
-
-    .cat-tag.series {
-      background: rgba(168, 85, 247, 0.18);
-      color: #c084fc;
-    }
-
-    .cat-tag.batch {
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--amber);
-    }
-
     .tile-hint {
-      font-size: 0.73rem;
+      font-size: 0.74rem;
       color: var(--muted);
       line-height: 1.35;
     }
 
     .badge-chip {
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(25, 167, 255, 0.16);
-      color: var(--cyan);
+      background: var(--accent-soft);
+      color: var(--accent);
       font-size: 0.68rem;
       font-weight: 800;
-    }
-
-    .badge-chip.purple {
-      background: rgba(168, 85, 247, 0.18);
-      color: #c084fc;
-    }
-
-    .badge-chip.amber {
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--amber);
     }
 
     .badge-chip.ok {
@@ -442,6 +508,52 @@
       color: var(--amber);
     }
 
+    .accent-swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 15px;
+      background: rgba(128, 128, 138, 0.1);
+      border: 1px solid rgba(128, 128, 138, 0.2);
+    }
+
+    .accent-swatch-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .accent-swatches {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s var(--spring), box-shadow 0.15s ease;
+    }
+
+    .swatch-dot[data-swatch="teal"] { background: #14b8a6; }
+    .swatch-dot[data-swatch="purple"] { background: #8b5cf6; }
+    .swatch-dot[data-swatch="coral"] { background: #f43f5e; }
+    .swatch-dot[data-swatch="amber"] { background: #eab308; }
+    .swatch-dot[data-swatch="cobalt"] { background: #3b82f6; }
+
+    .swatch-dot.active {
+      border-color: var(--ink);
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -449,18 +561,18 @@
       gap: 10px;
       padding: 10px 12px;
       border-radius: 14px;
-      background: rgba(128, 128, 138, 0.12);
-      border: 1px solid rgba(128, 128, 138, 0.22);
+      background: rgba(128, 128, 138, 0.1);
+      border: 1px solid rgba(128, 128, 138, 0.2);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.7rem;
       font-weight: 700;
     }
 
     .toggle-pill {
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--muted);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.68rem;
@@ -469,9 +581,9 @@
     }
 
     .toggle-pill.on {
-      background: var(--cyan);
-      color: #061019;
-      border-color: var(--cyan);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
     }
 
     .caution-strip {
@@ -512,13 +624,13 @@
     }
 
     .text-input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 2px rgba(25, 167, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
     .media-switch {
       display: inline-flex;
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 3px;
@@ -541,32 +653,25 @@
     }
 
     .media-switch-btn.active {
-      background: var(--cyan);
-      color: #061019;
-      box-shadow: 0 3px 10px var(--cyan-glow);
-    }
-
-    .media-switch-btn.active[data-media-type="series"] {
-      background: var(--purple);
-      color: #fff;
-      box-shadow: 0 3px 10px rgba(168, 85, 247, 0.35);
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 3px 10px var(--accent-glow);
     }
 
     .search-bar-shell {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--card-elevated);
-      border: 1px solid rgba(25, 167, 255, 0.28);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 5px 6px 5px 13px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .search-bar-shell:focus-within {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(25, 167, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     .search-bar-input {
@@ -602,7 +707,7 @@
     }
 
     .search-year-input:focus {
-      border-color: var(--cyan);
+      border-color: var(--accent);
     }
 
     .search-clear-btn {
@@ -630,11 +735,11 @@
       padding: 9px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.68rem;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       cursor: pointer;
       transition: transform 0.16s var(--spring), border-color 0.16s ease, background 0.16s ease;
@@ -650,21 +755,21 @@
     }
 
     .mini-btn.danger {
-      border-color: rgba(255, 59, 48, 0.35);
+      border-color: rgba(239, 68, 68, 0.35);
       color: var(--red);
-      background: rgba(255, 59, 48, 0.1);
+      background: rgba(239, 68, 68, 0.1);
     }
 
     .mini-btn.accent {
-      border-color: rgba(25, 167, 255, 0.4);
-      color: var(--cyan);
-      background: rgba(25, 167, 255, 0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
     }
 
-    .mini-btn.purple {
-      border-color: rgba(168, 85, 247, 0.45);
-      color: #c084fc;
-      background: rgba(168, 85, 247, 0.14);
+    .mini-btn.solid-accent {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      background: var(--accent);
     }
 
     .mini-btn.success {
@@ -675,18 +780,18 @@
 
     .search-cta-btn {
       flex-shrink: 0;
-      padding: 9px 15px;
+      padding: 9px 16px;
       border-radius: 12px;
       border: none;
-      background: var(--cyan);
-      color: #061019;
+      background: var(--accent);
+      color: var(--accent-ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.74rem;
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 14px var(--cyan-glow);
+      box-shadow: 0 4px 14px var(--accent-glow);
       transition: transform 0.16s var(--spring);
     }
 
@@ -699,13 +804,13 @@
       flex-direction: column;
       gap: 4px;
       margin-top: 2px;
-      background: var(--card-elevated);
-      border: 1px solid rgba(25, 167, 255, 0.35);
+      background: var(--surface-elevated);
+      border: 1px solid var(--accent);
       border-radius: 16px;
       padding: 6px;
       max-height: 260px;
       overflow-y: auto;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
     }
 
     .suggestions-dropdown.open {
@@ -728,7 +833,7 @@
 
     .suggestion-item:hover,
     .suggestion-item:active {
-      background: rgba(25, 167, 255, 0.16);
+      background: var(--accent-soft);
     }
 
     .suggestion-thumb {
@@ -736,7 +841,7 @@
       height: 46px;
       border-radius: 7px;
       object-fit: cover;
-      background: #101014;
+      background: #101216;
       flex-shrink: 0;
     }
 
@@ -770,11 +875,11 @@
       display: none;
       flex-direction: column;
       gap: 12px;
-      background: var(--card);
-      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: var(--surface);
+      border: 1px solid var(--accent);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: var(--shadow);
       animation: drawerSlideDown 0.24s var(--spring);
       min-width: 0;
     }
@@ -794,15 +899,14 @@
       }
     }
 
-    /* Selective / Range Season Batch Bar */
     .batch-controls-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
-      background: rgba(168, 85, 247, 0.08);
-      border: 1px solid rgba(168, 85, 247, 0.26);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 9px 11px;
     }
@@ -822,7 +926,7 @@
       padding: 6px 4px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.74rem;
@@ -832,7 +936,7 @@
     }
 
     .ep-num-box:focus {
-      border-color: var(--purple);
+      border-color: var(--accent);
     }
 
     .season-strip {
@@ -849,19 +953,18 @@
       padding: 8px 14px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.14s var(--spring), background 0.14s ease;
     }
 
     .season-pill.active {
-      background: var(--purple);
-      color: #fff;
-      border-color: var(--purple);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
     }
 
     .episode-strip {
@@ -891,26 +994,25 @@
     .ep-card {
       flex: 0 0 185px;
       scroll-snap-align: start;
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 15px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: border-color 0.15s ease;
     }
 
     .ep-card.selected {
-      border-color: var(--purple);
-      box-shadow: 0 0 0 1px var(--purple);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
 
     .ep-thumb-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #101014;
+      background: #101216;
       overflow: hidden;
     }
 
@@ -927,12 +1029,11 @@
       left: 7px;
       padding: 3px 7px;
       border-radius: 7px;
-      background: rgba(8, 10, 14, 0.84);
-      color: var(--cyan);
+      background: rgba(10, 12, 16, 0.84);
+      color: var(--accent);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.64rem;
       font-weight: 800;
-      backdrop-filter: blur(4px);
     }
 
     .ep-select-check {
@@ -943,7 +1044,7 @@
       height: 24px;
       border-radius: 7px;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      background: rgba(8, 10, 14, 0.82);
+      background: rgba(10, 12, 16, 0.82);
       color: transparent;
       font-size: 0.78rem;
       font-weight: 900;
@@ -954,9 +1055,9 @@
     }
 
     .ep-select-check.checked {
-      background: var(--purple);
-      border-color: var(--purple);
-      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
     }
 
     .ep-body {
@@ -984,23 +1085,13 @@
       padding: 8px 10px;
       border-radius: 10px;
       border: none;
-      background: var(--cyan);
-      color: #061019;
+      background: var(--accent);
+      color: var(--accent-ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.68rem;
       font-weight: 800;
       text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.14s var(--spring);
-    }
-
-    .ep-cache-btn:active {
-      transform: scale(0.95);
-    }
-
-    .ep-cache-btn:disabled {
-      opacity: 0.65;
-      cursor: default;
     }
 
     .trending-tile.hidden,
@@ -1021,7 +1112,7 @@
     .trend-card {
       flex: 0 0 112px;
       scroll-snap-align: start;
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
@@ -1034,14 +1125,14 @@
 
     .trend-card:active {
       transform: scale(0.95);
-      border-color: var(--cyan);
+      border-color: var(--accent);
     }
 
     .trend-poster {
       width: 100%;
       aspect-ratio: 2 / 3;
       object-fit: cover;
-      background: linear-gradient(145deg, #1b1b22, #101015);
+      background: linear-gradient(145deg, #20232d, #111318);
       display: block;
     }
 
@@ -1053,14 +1144,13 @@
       height: 24px;
       border-radius: 50%;
       border: none;
-      background: rgba(10, 10, 14, 0.78);
+      background: rgba(10, 12, 16, 0.78);
       color: #d4d4d8;
       font-size: 0.85rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      backdrop-filter: blur(4px);
     }
 
     .trend-star.active {
@@ -1073,8 +1163,8 @@
       left: 6px;
       padding: 2px 6px;
       border-radius: 6px;
-      background: rgba(10, 10, 14, 0.78);
-      color: var(--cyan);
+      background: rgba(10, 12, 16, 0.78);
+      color: var(--accent);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.56rem;
       font-weight: 800;
@@ -1164,7 +1254,7 @@
       padding: 10px 8px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.76rem;
@@ -1173,24 +1263,10 @@
     }
 
     .choice-pill.active {
-      border-color: var(--cyan);
-      background: rgba(25, 167, 255, 0.18);
-      color: var(--cyan);
-      box-shadow: 0 0 0 1px var(--cyan);
-    }
-
-    .choice-pill.purple.active {
-      border-color: var(--purple);
-      background: rgba(168, 85, 247, 0.2);
-      color: #d8b4fe;
-      box-shadow: 0 0 0 1px var(--purple);
-    }
-
-    .choice-pill.amber.active {
-      border-color: var(--amber);
-      background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
-      box-shadow: 0 0 0 1px var(--amber);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
 
     .fmt-grid {
@@ -1204,15 +1280,15 @@
       padding: 11px 13px;
       border-radius: 15px;
       border: 1px solid var(--border);
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       cursor: pointer;
     }
 
     .fmt-btn.active {
-      border-color: var(--cyan);
-      background: rgba(25, 167, 255, 0.14);
-      box-shadow: 0 0 0 1px var(--cyan);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
     }
 
     .fmt-title {
@@ -1230,7 +1306,7 @@
     }
 
     .preview-card {
-      background: #0d0d10;
+      background: #101216;
       color: #f4f4f6;
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 16px;
@@ -1266,9 +1342,9 @@
     }
 
     .manifest-box.ready {
-      color: var(--cyan);
+      color: var(--accent);
       border-style: solid;
-      border-color: rgba(25, 167, 255, 0.35);
+      border-color: var(--accent);
     }
 
     .btn-row {
@@ -1291,13 +1367,13 @@
     }
 
     .cta.primary {
-      background: var(--cyan);
-      color: #061019;
-      box-shadow: 0 8px 22px var(--cyan-glow);
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 8px 22px var(--accent-glow);
     }
 
     .cta.secondary {
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       color: var(--ink);
       border: 1px solid var(--border);
     }
@@ -1315,7 +1391,7 @@
     }
 
     .poster-card {
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 16px;
       overflow: hidden;
@@ -1328,7 +1404,7 @@
       width: 100%;
       aspect-ratio: 2 / 3;
       object-fit: cover;
-      background: linear-gradient(145deg, #1b1b22, #101015);
+      background: linear-gradient(145deg, #20232d, #111318);
       display: block;
     }
 
@@ -1379,7 +1455,7 @@
     }
 
     .cached-row {
-      background: var(--card-elevated);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 13px 15px;
@@ -1389,21 +1465,21 @@
     }
 
     .cached-row.pending-card {
-      border-color: rgba(25, 167, 255, 0.55);
-      background: linear-gradient(135deg, rgba(25, 167, 255, 0.12), var(--card-elevated));
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface-elevated));
       animation: pulseGlow 1.5s infinite ease-in-out;
     }
 
     @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(25, 167, 255, 0.18); }
-      50% { box-shadow: 0 0 0 5px rgba(25, 167, 255, 0.08); }
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+      50% { box-shadow: 0 0 0 5px transparent; }
     }
 
     .spinner-ring {
       width: 14px;
       height: 14px;
-      border: 2px solid rgba(25, 167, 255, 0.25);
-      border-top-color: var(--cyan);
+      border: 2px solid var(--accent-soft);
+      border-top-color: var(--accent);
       border-radius: 50%;
       display: inline-block;
       animation: spin 0.75s linear infinite;
@@ -1418,7 +1494,7 @@
       width: 100%;
       height: 5px;
       border-radius: 999px;
-      background: rgba(25, 167, 255, 0.16);
+      background: var(--accent-soft);
       overflow: hidden;
       position: relative;
     }
@@ -1428,7 +1504,7 @@
       position: absolute;
       inset: 0;
       width: 45%;
-      background: var(--cyan);
+      background: var(--accent);
       border-radius: 999px;
       animation: slideBar 1.2s infinite ease-in-out;
     }
@@ -1445,29 +1521,35 @@
       gap: 10px;
     }
 
-    .cached-extend-bar {
+    /* Preset Time-Add Buttons Row (+20m to +4h) */
+    .add-time-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: rgba(128, 128, 138, 0.08);
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .add-time-btn {
+      flex: 1 1 auto;
+      min-width: 48px;
+      padding: 7px 8px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-    }
-
-    .time-slider {
-      flex: 1;
-      accent-color: var(--cyan);
-      cursor: pointer;
-    }
-
-    .time-readout {
+      background: var(--surface);
+      color: var(--ink);
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--cyan);
-      min-width: 56px;
-      text-align: right;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring), border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .add-time-btn:hover,
+    .add-time-btn:active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+      transform: scale(0.96);
     }
 
     .cached-actions {
@@ -1504,26 +1586,26 @@
     }
 
     .ttl-pill.loading-pill {
-      background: rgba(25, 167, 255, 0.18);
-      color: var(--cyan);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .cache-toast {
       position: fixed;
       left: 50%;
-      bottom: 72px;
+      bottom: 74px;
       transform: translateX(-50%) translateY(16px);
       width: min(500px, calc(100% - 28px));
-      background: rgba(18, 22, 30, 0.96);
+      background: rgba(18, 20, 26, 0.96);
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(25, 167, 255, 0.45);
+      border: 1px solid var(--accent);
       border-radius: 16px;
       padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
       z-index: 60;
       opacity: 0;
       pointer-events: none;
@@ -1552,7 +1634,7 @@
       bottom: 14px;
       transform: translateX(-50%);
       width: min(520px, calc(100% - 24px));
-      background: rgba(21, 21, 25, 0.92);
+      background: rgba(24, 26, 32, 0.94);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 999px;
@@ -1560,12 +1642,12 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
       z-index: 50;
     }
 
     html[data-theme="light"] .bottom-nav {
-      background: rgba(246, 246, 243, 0.94);
+      background: rgba(255, 255, 255, 0.95);
     }
 
     .nav-btn {
@@ -1576,19 +1658,26 @@
       border-radius: 999px;
       font-family: "JetBrains Mono", monospace;
       font-size: 0.72rem;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       cursor: pointer;
     }
 
     .nav-btn.active {
-      background: var(--cyan);
-      color: #061019;
+      background: var(--accent);
+      color: var(--accent-ink);
     }
   </style>
 </head>
 <body>
   <div class="container">
+    <div class="geo-banner" aria-hidden="true">
+      <div class="geo-cell-1"></div>
+      <div class="geo-cell-2"></div>
+      <div class="geo-cell-3"></div>
+      <div class="geo-cell-4"></div>
+    </div>
+
     <header class="topbar">
       <div class="brand">
         <img
@@ -1657,6 +1746,17 @@
             <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
           </div>
 
+          <div class="accent-swatch-row">
+            <span class="accent-swatch-label" id="accentThemeLabel">PROFILE ACCENT: TEAL</span>
+            <div class="accent-swatches" id="accentSwatches">
+              <button type="button" class="swatch-dot active" data-swatch="teal" title="Teal"></button>
+              <button type="button" class="swatch-dot" data-swatch="purple" title="Purple"></button>
+              <button type="button" class="swatch-dot" data-swatch="coral" title="Coral"></button>
+              <button type="button" class="swatch-dot" data-swatch="amber" title="Amber"></button>
+              <button type="button" class="swatch-dot" data-swatch="cobalt" title="Cobalt"></button>
+            </div>
+          </div>
+
           <div class="input-row">
             <input
               id="uiCookie"
@@ -1708,7 +1808,7 @@
           </div>
 
           <div class="input-row">
-            <button class="mini-btn accent" id="saveProfileBtn" type="button">Save Profile</button>
+            <button class="mini-btn solid-accent" id="saveProfileBtn" type="button">Save Profile</button>
             <button class="mini-btn danger" id="deleteProfileBtn" type="button">Delete Profile</button>
           </div>
 
@@ -1717,15 +1817,11 @@
           </div>
         </section>
 
-        <!-- SECTION: MOVIES -->
         <div class="section-divider-label">Movie Cache Rules</div>
 
-        <section class="tile accent-movie">
+        <section class="tile">
           <div class="tile-head">
-            <span class="tile-title-group">
-              <span class="cat-tag movie">MOVIE</span>
-              <span>Cache Duration</span>
-            </span>
+            <span>Movie Cache Duration</span>
             <span class="badge-chip" id="movieTtlBadge">60M</span>
           </div>
           <div class="tile-hint">How long single movies stay cached before expiring.</div>
@@ -1738,12 +1834,9 @@
           </div>
         </section>
 
-        <section class="tile accent-movie">
+        <section class="tile">
           <div class="tile-head">
-            <span class="tile-title-group">
-              <span class="cat-tag movie">MOVIE</span>
-              <span>File Size Cap</span>
-            </span>
+            <span>Movie Size Cap</span>
             <span class="badge-chip" id="capBadge">5 GB</span>
           </div>
           <div class="tile-hint">Max stream file size saved when caching movies.</div>
@@ -1756,67 +1849,56 @@
           </div>
         </section>
 
-        <!-- SECTION: SERIES & EPISODES -->
         <div class="section-divider-label">Series &amp; Episode Rules</div>
 
-        <section class="tile accent-series">
+        <section class="tile">
           <div class="tile-head">
-            <span class="tile-title-group">
-              <span class="cat-tag series">EPISODE</span>
-              <span>Single Ep TTL</span>
-            </span>
-            <span class="badge-chip purple" id="epTtlBadge">20M</span>
+            <span>Single Ep TTL</span>
+            <span class="badge-chip" id="epTtlBadge">20M</span>
           </div>
           <div class="tile-hint">Duration for individual episodes cached on demand.</div>
           <div class="pill-group" id="epTtlPills">
-            <button type="button" class="choice-pill purple" data-val="15">15m</button>
-            <button type="button" class="choice-pill purple active" data-val="20">20m</button>
-            <button type="button" class="choice-pill purple" data-val="60">1h</button>
-            <button type="button" class="choice-pill purple" data-val="240">4h</button>
-            <button type="button" class="choice-pill purple" data-val="360">6h</button>
+            <button type="button" class="choice-pill" data-val="15">15m</button>
+            <button type="button" class="choice-pill active" data-val="20">20m</button>
+            <button type="button" class="choice-pill" data-val="60">1h</button>
+            <button type="button" class="choice-pill" data-val="240">4h</button>
+            <button type="button" class="choice-pill" data-val="360">6h</button>
           </div>
         </section>
 
-        <section class="tile accent-series">
+        <section class="tile">
           <div class="tile-head">
-            <span class="tile-title-group">
-              <span class="cat-tag series">EPISODE</span>
-              <span>Episode Size Cap</span>
-            </span>
-            <span class="badge-chip purple" id="epOrgBadge">3 GB</span>
+            <span>Episode Size Cap</span>
+            <span class="badge-chip" id="epOrgBadge">3 GB</span>
           </div>
           <div class="tile-hint">Separate max size for short vs. long TV episodes.</div>
           <div class="pill-group" id="epOrgPills">
-            <button type="button" class="choice-pill purple" data-val="1.5">1.5 GB</button>
-            <button type="button" class="choice-pill purple" data-val="2">2 GB</button>
-            <button type="button" class="choice-pill purple active" data-val="3">3 GB</button>
-            <button type="button" class="choice-pill purple" data-val="4">4 GB</button>
-            <button type="button" class="choice-pill purple" data-val="5">5 GB</button>
+            <button type="button" class="choice-pill" data-val="1.5">1.5 GB</button>
+            <button type="button" class="choice-pill" data-val="2">2 GB</button>
+            <button type="button" class="choice-pill active" data-val="3">3 GB</button>
+            <button type="button" class="choice-pill" data-val="4">4 GB</button>
+            <button type="button" class="choice-pill" data-val="5">5 GB</button>
           </div>
         </section>
 
-        <section class="tile accent-batch full">
+        <section class="tile full">
           <div class="tile-head">
-            <span class="tile-title-group">
-              <span class="cat-tag batch">SEASON BATCH</span>
-              <span>Full / Selected Season Cache Duration</span>
-            </span>
-            <span class="badge-chip amber" id="seasonTtlBadge">24H</span>
+            <span>Season Batch Cache Duration</span>
+            <span class="badge-chip" id="seasonTtlBadge">24H</span>
           </div>
-          <div class="tile-hint">Longer timer used for Season batches (skips expiring ORG links and prioritizes 720p / under 500–600 MB).</div>
+          <div class="tile-hint">Longer timer used for Season batches (prioritizes 720p / under 500–600 MB links).</div>
           <div class="pill-group" id="seasonTtlPills">
-            <button type="button" class="choice-pill amber" data-val="360">6h</button>
-            <button type="button" class="choice-pill amber" data-val="720">12h</button>
-            <button type="button" class="choice-pill amber active" data-val="1440">24h</button>
-            <button type="button" class="choice-pill amber" data-val="4320">3d</button>
-            <button type="button" class="choice-pill amber" data-val="10080">7d</button>
+            <button type="button" class="choice-pill" data-val="360">6h</button>
+            <button type="button" class="choice-pill" data-val="720">12h</button>
+            <button type="button" class="choice-pill active" data-val="1440">24h</button>
+            <button type="button" class="choice-pill" data-val="4320">3d</button>
+            <button type="button" class="choice-pill" data-val="10080">7d</button>
           </div>
         </section>
 
-        <!-- SECTION: ADDON APPEARANCE & INSTALL -->
         <div class="section-divider-label">Addon Label &amp; Stream Appearance</div>
 
-        <section class="tile accent-style full">
+        <section class="tile full">
           <div class="tile-head">
             <span>Custom Addon Label</span>
             <span class="badge-chip">CachedBox (Label)</span>
@@ -1830,7 +1912,7 @@
           />
         </section>
 
-        <section class="tile accent-style full">
+        <section class="tile full">
           <div class="tile-head">
             <span>Stream Card Formatter</span>
             <span class="badge-chip">Live Preview</span>
@@ -1875,7 +1957,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: SEARCH -> RESULTS -> EPISODES (WHOLE OR RANGE/SELECTED) -> TRENDING -> FAVORITES -->
+    <!-- PAGE 2: SEARCH -> RESULTS -> EPISODES -> TRENDING -> FAVORITES -->
     <main class="page" id="page-search">
       <section class="tile">
         <div class="tile-head">
@@ -1912,7 +1994,6 @@
         <div class="suggestions-dropdown" id="searchSuggestions"></div>
       </section>
 
-      <!-- 1. Search Results Come Right Under Search Bar When Searching -->
       <section class="tile results-tile hidden" id="resultsTile">
         <div class="tile-head">
           <span>Title Matches</span>
@@ -1921,12 +2002,11 @@
         <div class="catalog-grid" id="searchResults"></div>
       </section>
 
-      <!-- 2. Season & Episode Drawer Pops Down Below Results -->
       <section class="series-drawer" id="seriesDrawer">
         <div class="tile-head">
           <span id="drawerSeriesTitle">Series Episodes</span>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" class="mini-btn purple" id="cacheAllSeasonBtn">All Season</button>
+            <button type="button" class="mini-btn solid-accent" id="cacheAllSeasonBtn">All Season</button>
             <button type="button" class="mini-btn danger" id="stopBatchBtn" style="display:none;">Stop</button>
             <button type="button" class="mini-btn" id="closeDrawerBtn">Close</button>
           </div>
@@ -1934,7 +2014,6 @@
 
         <div class="season-strip" id="drawerSeasonStrip"></div>
 
-        <!-- Range & Selective Episode Controls -->
         <div class="batch-controls-bar">
           <div class="range-group">
             <span>EP</span>
@@ -1943,9 +2022,7 @@
             <input type="number" id="rangeEndEp" class="ep-num-box" min="1" value="1" />
             <button type="button" class="mini-btn accent" id="cacheRangeBtn">Cache Range</button>
           </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" class="mini-btn purple" id="cacheSelectedBtn" disabled>Selected (0)</button>
-          </div>
+          <button type="button" class="mini-btn accent" id="cacheSelectedBtn" disabled>Selected (0)</button>
         </div>
 
         <div class="episode-strip" id="drawerEpisodeStrip">
@@ -1953,7 +2030,6 @@
         </div>
       </section>
 
-      <!-- 3. Trending Strip (Hides When Searching, Returns When Search Is Erased) -->
       <section class="tile trending-tile" id="trendingSection">
         <div class="tile-head">
           <span id="trendingLabel">Trending Movies (25)</span>
@@ -1964,11 +2040,10 @@
         </div>
       </section>
 
-      <!-- 4. Favorites Poster Strip (Placed Below Trending / Below Episode Drawer) -->
       <section class="tile fav-tile hidden" id="favSection">
         <div class="tile-head">
           <span>★ Favorites</span>
-          <span class="badge-chip amber" id="favCountLabel">0</span>
+          <span class="badge-chip" id="favCountLabel">0</span>
         </div>
         <div class="fav-strip" id="favStrip"></div>
       </section>
@@ -1993,7 +2068,6 @@
     </main>
   </div>
 
-  <!-- FLOATING BOTTOM CACHE LOADING POPUP / TOAST -->
   <div class="cache-toast" id="cacheToast" role="status" aria-live="polite">
     <div class="cache-toast-text">
       <span class="spinner-ring" id="cacheToastSpinner"></span>
@@ -2010,9 +2084,18 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const STORAGE_KEY = "cachedbox_profiles_v2";
-    const ACTIVE_KEY = "cachedbox_active_profile_v2";
+    const STORAGE_KEY = "cachedbox_profiles_v3";
+    const ACTIVE_KEY = "cachedbox_active_profile_v3";
+    const THEME_KEY = "cachedbox_theme_v1";
     const FAV_KEY = "cachedbox_favorites_v1";
+
+    const TIME_PRESET_BUTTONS = [
+      { label: "+20m", mins: 20 },
+      { label: "+40m", mins: 40 },
+      { label: "+1h", mins: 60 },
+      { label: "+2h", mins: 120 },
+      { label: "+4h", mins: 240 },
+    ];
 
     let state = {
       movieTtlMinutes: 60,
@@ -2021,6 +2104,7 @@
       maxCacheGB: 5,
       episodeOrgMaxGB: 3,
       autoDropPrev: false,
+      accent: "teal",
       formatter: "pawplay",
       activeProfileId: null,
       searchMediaType: "movie",
@@ -2030,7 +2114,6 @@
     let favorites = [];
     let cachedItemsState = [];
     const pendingCacheJobs = new Map();
-    const extendSliderValues = new Map();
     const trendingCacheByType = new Map();
     const seasonsCacheByTmdb = new Map();
     const episodesCacheByKey = new Map();
@@ -2049,13 +2132,42 @@
       return new Promise((r) => setTimeout(r, ms));
     }
 
+    function applySavedTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
+      $("themeLabel").textContent = theme === "light" ? "Light" : "Dark";
+    }
+
+    function setTheme(theme) {
+      const clean = theme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = clean;
+      $("themeLabel").textContent = clean === "light" ? "Light" : "Dark";
+      try {
+        localStorage.setItem(THEME_KEY, clean);
+      } catch {
+        // Ignore
+      }
+    }
+
+    function applyAccentColor(accentName) {
+      const valid = ["teal", "purple", "coral", "amber", "cobalt"];
+      const chosen = valid.includes(accentName) ? accentName : "teal";
+      state.accent = chosen;
+      document.documentElement.dataset.accent = chosen;
+      $("accentThemeLabel").textContent = `PROFILE ACCENT: ${chosen.toUpperCase()}`;
+      document.querySelectorAll("#accentSwatches .swatch-dot").forEach((dot) => {
+        dot.classList.toggle("active", dot.dataset.swatch === chosen);
+      });
+    }
+
     async function acquireWakeLock() {
       try {
         if ("wakeLock" in navigator && !wakeLockSentinel) {
           wakeLockSentinel = await navigator.wakeLock.request("screen");
         }
       } catch {
-        // Ignore if unsupported
+        // Ignore
       }
     }
 
@@ -2115,7 +2227,7 @@
 
     function toggleFavorite({ mediaType, tmdbId, title, year = "", poster = "" }) {
       const idx = favorites.findIndex(
-        (f) => f.mediaType === mediaType && String(f.tmdbId) === String(tmdbId)
+        (f) => f.mediaType === type && String(f.tmdbId) === String(tmdbId)
       );
       if (idx >= 0) {
         favorites.splice(idx, 1);
@@ -2138,7 +2250,6 @@
       });
     }
 
-    // Automatically backfill blank posters in Favorites from TMDB
     async function hydrateMissingFavoritePosters() {
       const missing = favorites.filter((f) => !f.poster || !f.poster.startsWith("http"));
       if (missing.length === 0) return;
@@ -2159,7 +2270,7 @@
             updated = true;
           }
         } catch {
-          // Ignore single lookup failure
+          // Ignore
         }
       }
       if (updated) {
@@ -2379,7 +2490,7 @@
           localStorage.removeItem(ACTIVE_KEY);
         }
       } catch {
-        // Ignore storage errors
+        // Ignore
       }
     }
 
@@ -2402,14 +2513,7 @@
         barEl.style.width = "0%";
         return;
       }
-      if (info.status === "QUOTA_UNAVAILABLE") {
-        textEl.style.color = "var(--amber)";
-        textEl.textContent = `QUOTA N/A (${info.latencyMs}ms)`;
-        barEl.style.width = "100%";
-        barEl.style.background = "var(--amber)";
-        return;
-      }
-      if (!info.healthy && info.status !== "QUOTA_EXHAUSTED") {
+      if (!info.healthy) {
         textEl.style.color = "var(--red)";
         textEl.textContent = `${info.status} (${info.latencyMs}ms)`;
         barEl.style.width = "100%";
@@ -2417,10 +2521,11 @@
         return;
       }
 
-      const pct = Math.max(0, Math.min(100, (info.remainingGB / (info.limitGB || 10)) * 100));
+      const denomGB = info.limitGB > 0 ? info.limitGB : 10;
+      const pct = Math.max(0, Math.min(100, (info.remainingGB / denomGB) * 100));
       textEl.style.color =
         pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
-      textEl.textContent = `${info.remainingGB.toFixed(2)} / ${info.limitGB} GB LEFT (${info.latencyMs}ms)`;
+      textEl.textContent = `${info.remainingGB.toFixed(2)} / ${denomGB.toFixed(1)} GB LEFT (${info.latencyMs}ms)`;
       barEl.style.width = `${pct}%`;
       barEl.style.background =
         pct > 30 ? "var(--green)" : pct > 10 ? "var(--amber)" : "var(--red)";
@@ -2438,11 +2543,11 @@
 
       if (manual) $("pingCookiesBtn").textContent = "Pinging...";
       if (pCookie) {
-        $("primaryQuotaText").style.color = "var(--cyan)";
+        $("primaryQuotaText").style.color = "var(--accent)";
         $("primaryQuotaText").textContent = "CHECKING...";
       }
       if (bCookie) {
-        $("backupQuotaText").style.color = "var(--cyan)";
+        $("backupQuotaText").style.color = "var(--accent)";
         $("backupQuotaText").textContent = "CHECKING...";
       }
 
@@ -2507,7 +2612,7 @@
             <span class="pm-circle">${getInitials(p.name)}</span>
             <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
               ${p.name}
-              <span class="pm-sub">${p.backupCookie ? "Primary + Backup 🛡️" : "Single Cookie"}</span>
+              <span class="pm-sub">${(p.accent || "teal").toUpperCase()} • ${p.backupCookie ? "Primary + Backup" : "Single Cookie"}</span>
             </span>
             ${p.id === state.activeProfileId ? `<span>✓</span>` : ""}
           </button>
@@ -2531,6 +2636,7 @@
       $("addonName").value = prof.addonName || prof.name || "";
       $("profileLabel").value = prof.name || "";
 
+      applyAccentColor(prof.accent || "teal");
       selectPill("movieTtlPills", state.movieTtlMinutes);
       selectPill("epTtlPills", state.episodeTtlMinutes);
       selectPill("seasonTtlPills", state.seasonTtlMinutes);
@@ -2549,14 +2655,15 @@
       loadCachedItems();
 
       if (announce) {
-        $("cookieStatus").style.color = "var(--cyan)";
-        $("cookieStatus").textContent = `Switched to "${prof.name}"${prof.backupCookie ? " + Backup Failover" : ""}.`;
+        $("cookieStatus").style.color = "var(--accent)";
+        $("cookieStatus").textContent = `Switched to "${prof.name}" (${(prof.accent || "teal").toUpperCase()} theme).`;
       }
     }
 
     function startNewProfileMode() {
       state.activeProfileId = null;
       state.autoDropPrev = false;
+      applyAccentColor("teal");
       syncAutoDropUi();
       $("uiCookie").value = "";
       $("backupCookie").value = "";
@@ -2573,9 +2680,16 @@
       switchTab("page-config");
       $("vaultCard").scrollIntoView({ behavior: "smooth", block: "start" });
       $("profileLabel").focus();
-      $("cookieStatus").style.color = "var(--cyan)";
-      $("cookieStatus").textContent = "Enter a profile name and FebBox cookie, then tap Save Profile.";
+      $("cookieStatus").style.color = "var(--accent)";
+      $("cookieStatus").textContent = "Enter a profile name, pick an accent color, and paste your FebBox cookie.";
     }
+
+    $("accentSwatches").addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-swatch]");
+      if (!dot) return;
+      applyAccentColor(dot.dataset.swatch);
+      updateAll();
+    });
 
     $("autoDropBtn").addEventListener("click", () => {
       state.autoDropPrev = !state.autoDropPrev;
@@ -2643,6 +2757,7 @@
         maxCacheGB: state.maxCacheGB,
         episodeOrgMaxGB: state.episodeOrgMaxGB,
         autoDropPrev: state.autoDropPrev,
+        accent: state.accent,
         formatter: state.formatter,
       };
 
@@ -2671,7 +2786,7 @@
     });
 
     $("exportProfilesBtn").addEventListener("click", () => {
-      const payload = JSON.stringify({ version: 3, profiles, favorites }, null, 2);
+      const payload = JSON.stringify({ version: 4, theme: document.documentElement.dataset.theme, profiles, favorites }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2695,6 +2810,9 @@
         if (!Array.isArray(imported) || imported.length === 0) {
           throw new Error("No profiles in file");
         }
+        if (parsed.theme === "light" || parsed.theme === "dark") {
+          setTheme(parsed.theme);
+        }
         if (Array.isArray(parsed.favorites)) {
           favorites = parsed.favorites;
           saveFavorites();
@@ -2712,6 +2830,7 @@
           maxCacheGB: Number(item.maxCacheGB) || 5,
           episodeOrgMaxGB: Number(item.episodeOrgMaxGB) || 3,
           autoDropPrev: Boolean(item.autoDropPrev),
+          accent: item.accent || "teal",
           formatter: item.formatter || "pawplay",
         }));
         applyProfile(profiles[0], false);
@@ -2732,10 +2851,8 @@
     });
 
     $("themeBtn").addEventListener("click", () => {
-      const root = document.documentElement;
-      const isDark = root.dataset.theme === "dark";
-      root.dataset.theme = isDark ? "light" : "dark";
-      $("themeLabel").textContent = isDark ? "Light" : "Dark";
+      const isDark = document.documentElement.dataset.theme === "dark";
+      setTheme(isDark ? "light" : "dark");
     });
 
     $("toggleVisBtn").addEventListener("click", () => {
@@ -3107,7 +3224,7 @@
         }
 
         showCacheToast(
-          `${labelPrefix} S${sPad}E${ePad} (${i + 1}/${queue.length}) • 4.5s safe pace...`,
+          `${labelPrefix} S${sPad}E${ePad} (${i + 1}/${queue.length}) • 4.5s pace...`,
           { spinning: true }
         );
 
@@ -3368,7 +3485,7 @@
                 <div class="poster-sub">${item.year || "—"} ${item.rating ? `• ★ ${item.rating}` : ""}</div>
                 <button
                   type="button"
-                  class="mini-btn ${isSeries ? "purple" : "accent"}"
+                  class="mini-btn accent"
                   data-item-type="${type}"
                   data-item-tmdb="${item.tmdbId}"
                   data-item-title="${encodeURIComponent(item.title)}"
@@ -3521,7 +3638,7 @@
         episode,
         displayLabel,
         statusText: isSeasonBatch
-          ? `Season batch (${formatMinsLabel(state.seasonTtlMinutes)} TTL • 720p/compact)...`
+          ? `Season batch (${formatMinsLabel(state.seasonTtlMinutes)} TTL)...`
           : "Fetching links & caching...",
       });
 
@@ -3666,7 +3783,17 @@
           const nextEp = isSeries ? Number(resolvedEp) + 1 : null;
           const nextSlugId = isSeries ? `tmdb:${resolvedTmdb}:${resolvedSeason}:${nextEp}` : "";
           const isNextPending = isSeries && pendingCacheJobs.has(`series:${nextSlugId}`);
-          const addMins = extendSliderValues.get(item.canonicalSlug) || 10;
+
+          const presetButtonsHtml = TIME_PRESET_BUTTONS.map(
+            (p) => `
+              <button
+                type="button"
+                class="add-time-btn"
+                data-add-slug="${item.canonicalSlug}"
+                data-add-mins="${p.mins}"
+              >${p.label}</button>
+            `
+          ).join("");
 
           return `
             <div class="cached-row" data-row-slug="${item.canonicalSlug}">
@@ -3677,18 +3804,8 @@
                 </div>
                 <div class="ttl-pill">${formatRemaining(item.remainingSec)}</div>
               </div>
-              <div class="cached-extend-bar">
-                <input
-                  type="range"
-                  class="time-slider"
-                  min="2"
-                  max="30"
-                  step="1"
-                  value="${addMins}"
-                  data-slider-slug="${item.canonicalSlug}"
-                />
-                <span class="time-readout" data-readout-slug="${item.canonicalSlug}">+${addMins}m</span>
-                <button type="button" class="mini-btn success" data-extend-slug="${item.canonicalSlug}">+ Time</button>
+              <div class="add-time-row">
+                ${presetButtonsHtml}
               </div>
               <div class="cached-actions">
                 ${
@@ -3721,7 +3838,7 @@
             <div class="cached-top">
               <div>
                 <div class="cached-title">${job.displayLabel} ${job.year ? `(${job.year})` : ""}</div>
-                <div class="cached-id" style="color: var(--cyan);">${job.mediaType.toUpperCase()} • ${job.statusText}</div>
+                <div class="cached-id" style="color: var(--accent);">${job.mediaType.toUpperCase()} • ${job.statusText}</div>
               </div>
               <div class="ttl-pill loading-pill">
                 <span class="spinner-ring"></span>
@@ -3737,22 +3854,14 @@
       $("cachedList").innerHTML = activeHtml + pendingHtml;
     }
 
-    $("cachedList").addEventListener("input", (e) => {
-      const slider = e.target.closest("[data-slider-slug]");
-      if (!slider) return;
-      const slug = slider.dataset.sliderSlug;
-      const val = Math.max(2, Math.min(30, Number(slider.value) || 10));
-      extendSliderValues.set(slug, val);
-      const readout = $("cachedList").querySelector(`[data-readout-slug="${CSS.escape(slug)}"]`);
-      if (readout) readout.textContent = `+${val}m`;
-    });
-
     $("cachedList").addEventListener("click", async (e) => {
-      const extBtn = e.target.closest("[data-extend-slug]");
-      if (extBtn) {
-        const slug = extBtn.dataset.extendSlug;
-        const mins = extendSliderValues.get(slug) || 10;
-        extBtn.textContent = "Adding...";
+      const addBtn = e.target.closest("[data-add-slug]");
+      if (addBtn) {
+        const slug = addBtn.dataset.addSlug;
+        const mins = Number(addBtn.dataset.addMins) || 20;
+        const origText = addBtn.textContent;
+        addBtn.textContent = "...";
+        addBtn.disabled = true;
         const params = new URLSearchParams({ slug, minutes: String(mins) });
         const res = await fetch(`${getConfigBase()}/extend?${params.toString()}`);
         const data = await res.json().catch(() => ({}));
@@ -3762,8 +3871,11 @@
             x.canonicalSlug === slug ? { ...x, expiresAt: Number(data.expiresAt) } : x
           );
           renderCachedList();
+          showCacheToast(`Added ${origText} to cached item.`, { spinning: false, autoHideMs: 2500 });
+        } else {
+          addBtn.textContent = origText;
+          addBtn.disabled = false;
         }
-        extBtn.textContent = "+ Time";
         return;
       }
 
@@ -3774,7 +3886,6 @@
         await fetch(`${getConfigBase()}/evict?slug=${encodeURIComponent(slug)}`);
         sessionKvWrites += 2;
         cachedItemsState = cachedItemsState.filter((x) => x.canonicalSlug !== slug);
-        extendSliderValues.delete(slug);
         renderCachedList();
         return;
       }
@@ -3798,7 +3909,6 @@
       await fetch(`${getConfigBase()}/evict-all`);
       sessionKvWrites += removedCount + 1;
       cachedItemsState = [];
-      extendSliderValues.clear();
       renderCachedList();
       $("clearAllBtn").textContent = "Clear All";
     });
@@ -3839,6 +3949,7 @@
       setTimeout(() => ($("stateBadge").textContent = "READY"), 1500);
     });
 
+    applySavedTheme();
     loadFavorites();
     loadStorage();
     setSearchMediaType("movie");
