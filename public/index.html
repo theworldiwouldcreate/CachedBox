@@ -9,7 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Default Profile Accent (Teal/Cyan-Teal geometric editorial) */
       --accent: #0ea5a4;
       --accent-strong: #14b8a6;
       --accent-soft: rgba(20, 184, 166, 0.16);
@@ -50,7 +49,6 @@
       --shadow: 0 10px 26px rgba(18, 19, 23, 0.07);
     }
 
-    /* Profile Universal Accent Palettes */
     html[data-accent="purple"] {
       --accent: #8b5cf6;
       --accent-strong: #7c3aed;
@@ -114,7 +112,6 @@
       gap: 16px;
     }
 
-    /* Geometric Graphic Header Banner */
     .geo-banner {
       height: 76px;
       border-radius: 20px;
@@ -1111,7 +1108,7 @@
     }
 
     .trend-card {
-      flex: 0 0 112px;
+      flex: 0 0 114px;
       scroll-snap-align: start;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
@@ -1137,39 +1134,55 @@
       display: block;
     }
 
-    .trend-star {
+    /* Centered Official Star Badge on Posters */
+    .star-badge-btn {
       position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(10, 12, 16, 0.78);
-      color: #d4d4d8;
-      font-size: 0.85rem;
+      top: 7px;
+      right: 7px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 14, 18, 0.84);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      line-height: 1;
+      font-size: 0.92rem;
+      padding: 0;
       cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      transition: transform 0.16s var(--spring), background-color 0.15s ease, border-color 0.15s ease;
     }
 
-    .trend-star.active {
-      color: var(--amber);
+    .star-badge-btn:active {
+      transform: scale(0.88);
+    }
+
+    .star-badge-btn.active {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: var(--amber);
+    }
+
+    .star-badge-btn:not(.active) {
+      opacity: 0.72;
+      filter: grayscale(1);
     }
 
     .trend-type-pill {
       position: absolute;
-      top: 6px;
-      left: 6px;
-      padding: 2px 6px;
+      top: 7px;
+      left: 7px;
+      padding: 3px 6px;
       border-radius: 6px;
-      background: rgba(10, 12, 16, 0.78);
+      background: rgba(10, 12, 16, 0.82);
       color: var(--accent);
       font-family: "JetBrains Mono", monospace;
       font-size: 0.56rem;
       font-weight: 800;
       text-transform: uppercase;
+      z-index: 4;
     }
 
     .trend-info {
@@ -1195,7 +1208,6 @@
       color: var(--muted);
     }
 
-    /* Theme-Colored Jelly Quota Meters */
     .quota-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1251,21 +1263,11 @@
     }
 
     @keyframes jellyStretch {
-      0% {
-        transform: scaleX(0.65) scaleY(1.38);
-      }
-      28% {
-        transform: scaleX(1.08) scaleY(0.72);
-      }
-      52% {
-        transform: scaleX(0.95) scaleY(1.22);
-      }
-      76% {
-        transform: scaleX(1.03) scaleY(0.88);
-      }
-      100% {
-        transform: scaleX(1) scaleY(1);
-      }
+      0% { transform: scaleX(0.65) scaleY(1.38); }
+      28% { transform: scaleX(1.08) scaleY(0.72); }
+      52% { transform: scaleX(0.95) scaleY(1.22); }
+      76% { transform: scaleX(1.03) scaleY(0.88); }
+      100% { transform: scaleX(1) scaleY(1); }
     }
 
     .pill-group {
@@ -1425,13 +1427,21 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      position: relative;
+    }
+
+    .poster-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(145deg, #20232d, #111318);
+      overflow: hidden;
     }
 
     .poster-img {
       width: 100%;
-      aspect-ratio: 2 / 3;
+      height: 100%;
       object-fit: cover;
-      background: linear-gradient(145deg, #20232d, #111318);
       display: block;
     }
 
@@ -1442,32 +1452,10 @@
       gap: 6px;
     }
 
-    .poster-title-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
     .poster-title {
       font-weight: 800;
       font-size: 0.84rem;
       line-height: 1.25;
-      flex: 1;
-    }
-
-    .fav-star-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 1rem;
-      cursor: pointer;
-      line-height: 1;
-      padding: 0 2px;
-    }
-
-    .fav-star-btn.active {
-      color: var(--amber);
     }
 
     .poster-sub {
@@ -1983,7 +1971,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: SEARCH -> RESULTS -> EPISODES -> TRENDING -> FAVORITES -->
+    <!-- PAGE 2: SEARCH -> RESULTS -> EPISODES -> TRENDING -> PROFILE FAVORITES -->
     <main class="page" id="page-search">
       <section class="tile">
         <div class="tile-head">
@@ -2068,7 +2056,7 @@
 
       <section class="tile fav-tile hidden" id="favSection">
         <div class="tile-head">
-          <span>★ Favorites</span>
+          <span id="favSectionTitle">⭐ Profile Favorites</span>
           <span class="badge-chip" id="favCountLabel">0</span>
         </div>
         <div class="fav-strip" id="favStrip"></div>
@@ -2113,7 +2101,7 @@
     const STORAGE_KEY = "cachedbox_profiles_v3";
     const ACTIVE_KEY = "cachedbox_active_profile_v3";
     const THEME_KEY = "cachedbox_theme_v1";
-    const FAV_KEY = "cachedbox_favorites_v1";
+    const FAV_PREFIX = "cachedbox_profile_favs_v2_";
 
     const TIME_PRESET_BUTTONS = [
       { label: "+20m", mins: 20 },
@@ -2139,6 +2127,7 @@
     let profiles = [];
     let favorites = [];
     let cachedItemsState = [];
+    const catalogByKey = new Map();
     const pendingCacheJobs = new Map();
     const trendingCacheByType = new Map();
     const seasonsCacheByTmdb = new Map();
@@ -2156,6 +2145,24 @@
 
     function sleep(ms) {
       return new Promise((r) => setTimeout(r, ms));
+    }
+
+    function getProfileFavKey() {
+      return `${FAV_PREFIX}${state.activeProfileId || "default"}`;
+    }
+
+    function indexCatalogItems(items = [], fallbackType = "movie") {
+      for (const item of items) {
+        if (!item || !item.tmdbId) continue;
+        const mType = item.mediaType || fallbackType;
+        catalogByKey.set(`${mType}:${item.tmdbId}`, {
+          tmdbId: String(item.tmdbId),
+          mediaType: mType,
+          title: item.title || "Untitled",
+          year: item.year || "",
+          poster: item.poster || "",
+        });
+      }
     }
 
     function applySavedTheme() {
@@ -2240,19 +2247,20 @@
           : "Search movies...";
     }
 
-    function loadFavorites() {
+    function loadProfileFavorites() {
       try {
-        const raw = localStorage.getItem(FAV_KEY);
+        const raw = localStorage.getItem(getProfileFavKey());
         const parsed = raw ? JSON.parse(raw) : [];
         favorites = Array.isArray(parsed) ? parsed : [];
       } catch {
         favorites = [];
       }
+      renderFavoritesStrip();
     }
 
-    function saveFavorites() {
+    function saveProfileFavorites() {
       try {
-        localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+        localStorage.setItem(getProfileFavKey(), JSON.stringify(favorites));
       } catch {
         // Ignore
       }
@@ -2262,29 +2270,29 @@
       return favorites.some((f) => f.mediaType === type && String(f.tmdbId) === String(tmdbId));
     }
 
-    function toggleFavorite({ mediaType, tmdbId, title, year = "", poster = "" }) {
+    function syncStarButtonsFor(type, tmdbId) {
+      const active = isFavorite(type, tmdbId);
+      document.querySelectorAll(`[data-star-key="${type}:${tmdbId}"]`).forEach((btn) => {
+        btn.classList.toggle("active", active);
+      });
+    }
+
+    function toggleFavoriteByKey(key) {
+      const meta = catalogByKey.get(key);
+      if (!meta) return;
+
       const idx = favorites.findIndex(
-        (f) => f.mediaType === type && String(f.tmdbId) === String(tmdbId)
+        (f) => f.mediaType === meta.mediaType && String(f.tmdbId) === String(meta.tmdbId)
       );
       if (idx >= 0) {
         favorites.splice(idx, 1);
       } else {
-        favorites.unshift({
-          mediaType,
-          tmdbId: String(tmdbId),
-          title,
-          year,
-          poster,
-        });
+        favorites.unshift({ ...meta });
         favorites = favorites.slice(0, 30);
       }
-      saveFavorites();
+      saveProfileFavorites();
       renderFavoritesStrip();
-      document.querySelectorAll(`[data-fav-toggle="${mediaType}:${tmdbId}"]`).forEach((btn) => {
-        const active = isFavorite(mediaType, tmdbId);
-        btn.classList.toggle("active", active);
-        btn.textContent = active ? "★" : "☆";
-      });
+      syncStarButtonsFor(meta.mediaType, meta.tmdbId);
     }
 
     async function hydrateMissingFavoritePosters() {
@@ -2298,6 +2306,7 @@
           const res = await fetch(`${getConfigBase()}/search-title?${params.toString()}`);
           const data = await res.json();
           const list = Array.isArray(data.results) ? data.results : [];
+          indexCatalogItems(list, fav.mediaType);
           const match =
             list.find((x) => String(x.tmdbId) === String(fav.tmdbId) && x.poster) ||
             list.find((x) => x.poster);
@@ -2311,54 +2320,50 @@
         }
       }
       if (updated) {
-        saveFavorites();
+        saveProfileFavorites();
         renderFavoritesStrip();
       }
     }
 
     function renderFavoritesStrip() {
       const section = $("favSection");
+      const activeProf = profiles.find((p) => p.id === state.activeProfileId);
+      $("favSectionTitle").textContent = activeProf
+        ? `⭐ ${activeProf.name.toUpperCase()} FAVORITES`
+        : "⭐ PROFILE FAVORITES";
+
       if (favorites.length === 0) {
         section.classList.add("hidden");
         return;
       }
+
+      indexCatalogItems(favorites);
       section.classList.remove("hidden");
       $("favCountLabel").textContent = `${favorites.length} SAVED`;
       $("favStrip").innerHTML = favorites
-        .map(
-          (f) => `
-          <div
-            class="trend-card"
-            data-fav-open-type="${f.mediaType}"
-            data-fav-open-tmdb="${f.tmdbId}"
-            data-fav-open-title="${encodeURIComponent(f.title)}"
-            data-fav-open-year="${f.year || ""}"
-            data-fav-open-poster="${encodeURIComponent(f.poster || "")}"
-          >
-            <span class="trend-type-pill">${f.mediaType === "series" ? "SHOW" : "MOVIE"}</span>
-            <button
-              type="button"
-              class="trend-star active"
-              data-fav-toggle="${f.mediaType}:${f.tmdbId}"
-              data-fav-type="${f.mediaType}"
-              data-fav-tmdb="${f.tmdbId}"
-              data-fav-title="${encodeURIComponent(f.title)}"
-              data-fav-year="${f.year || ""}"
-              data-fav-poster="${encodeURIComponent(f.poster || "")}"
-              title="Remove favorite"
-            >★</button>
-            ${
-              f.poster
-                ? `<img class="trend-poster" src="${f.poster}" alt="${f.title}" loading="lazy" />`
-                : `<div class="trend-poster"></div>`
-            }
-            <div class="trend-info">
-              <div class="trend-title">${f.title}</div>
-              <div class="trend-year">${f.year || "—"}</div>
+        .map((f) => {
+          const key = `${f.mediaType}:${f.tmdbId}`;
+          return `
+            <div class="trend-card" data-fav-open-key="${key}">
+              <span class="trend-type-pill">${f.mediaType === "series" ? "SHOW" : "MOVIE"}</span>
+              <button
+                type="button"
+                class="star-badge-btn active"
+                data-star-key="${key}"
+                title="Remove from profile favorites"
+              >⭐</button>
+              ${
+                f.poster
+                  ? `<img class="trend-poster" src="${f.poster}" alt="${f.title}" loading="lazy" />`
+                  : `<div class="trend-poster"></div>`
+              }
+              <div class="trend-info">
+                <div class="trend-title">${f.title}</div>
+                <div class="trend-year">${f.year || "—"}</div>
+              </div>
             </div>
-          </div>
-        `
-        )
+          `;
+        })
         .join("");
 
       if (favorites.some((f) => !f.poster)) {
@@ -2367,44 +2372,32 @@
     }
 
     $("favStrip").addEventListener("click", async (e) => {
-      const starBtn = e.target.closest("[data-fav-toggle]");
+      const starBtn = e.target.closest("[data-star-key]");
       if (starBtn) {
         e.stopPropagation();
-        toggleFavorite({
-          mediaType: starBtn.dataset.favType,
-          tmdbId: starBtn.dataset.favTmdb,
-          title: decodeURIComponent(starBtn.dataset.favTitle || ""),
-          year: starBtn.dataset.favYear || "",
-          poster: decodeURIComponent(starBtn.dataset.favPoster || ""),
-        });
+        toggleFavoriteByKey(starBtn.dataset.starKey);
         return;
       }
 
-      const card = e.target.closest("[data-fav-open-tmdb]");
+      const card = e.target.closest("[data-fav-open-key]");
       if (!card) return;
-      const fType = card.dataset.favOpenType || "movie";
-      const fTmdb = card.dataset.favOpenTmdb || "";
-      const fTitle = decodeURIComponent(card.dataset.favOpenTitle || "");
-      const fYear = card.dataset.favOpenYear || "";
-      const fPoster = decodeURIComponent(card.dataset.favOpenPoster || "");
+      const meta = catalogByKey.get(card.dataset.favOpenKey);
+      if (!meta) return;
 
-      setSearchMediaType(fType);
-      $("searchQuery").value = fTitle;
-      $("searchYear").value = fYear;
+      setSearchMediaType(meta.mediaType);
+      $("searchQuery").value = meta.title;
+      $("searchYear").value = meta.year || "";
       updateClearButtonState();
       $("trendingSection").classList.add("hidden");
 
-      if (fPoster) {
-        renderSearchCards(
-          [{ tmdbId: fTmdb, mediaType: fType, title: fTitle, year: fYear, poster: fPoster, rating: "" }],
-          fType
-        );
+      if (meta.poster) {
+        renderSearchCards([meta], meta.mediaType);
       } else {
         await runTitleSearch();
       }
 
-      if (fType === "series" && fTmdb) {
-        openSeriesDrawer({ tmdbId: fTmdb, title: fTitle, year: fYear });
+      if (meta.mediaType === "series" && meta.tmdbId) {
+        openSeriesDrawer({ tmdbId: meta.tmdbId, title: meta.title, year: meta.year });
       }
     });
 
@@ -2686,6 +2679,7 @@
       });
 
       persistProfiles();
+      loadProfileFavorites();
       renderProfileMenu();
       updateAll();
       refreshCookieHealth(false);
@@ -2708,6 +2702,7 @@
       $("profileLabel").value = "";
       $("addonName").value = "";
       persistProfiles();
+      loadProfileFavorites();
       renderProfileMenu();
       updateAll();
       refreshCookieHealth(false);
@@ -2807,6 +2802,8 @@
 
     $("deleteProfileBtn").addEventListener("click", () => {
       if (!state.activeProfileId) return;
+      const removedKey = `${FAV_PREFIX}${state.activeProfileId}`;
+      try { localStorage.removeItem(removedKey); } catch {}
       profiles = profiles.filter((p) => p.id !== state.activeProfileId);
       state.activeProfileId = profiles[0]?.id || null;
       persistProfiles();
@@ -2816,6 +2813,7 @@
         $("uiCookie").value = "";
         $("backupCookie").value = "";
         $("profileLabel").value = "";
+        loadProfileFavorites();
         renderProfileMenu();
         updateAll();
         refreshCookieHealth(false);
@@ -2824,7 +2822,18 @@
     });
 
     $("exportProfilesBtn").addEventListener("click", () => {
-      const payload = JSON.stringify({ version: 4, theme: document.documentElement.dataset.theme, profiles, favorites }, null, 2);
+      const favsByProfile = {};
+      for (const p of profiles) {
+        try {
+          const r = localStorage.getItem(`${FAV_PREFIX}${p.id}`);
+          if (r) favsByProfile[p.id] = JSON.parse(r);
+        } catch {}
+      }
+      const payload = JSON.stringify(
+        { version: 5, theme: document.documentElement.dataset.theme, profiles, favorites, favsByProfile },
+        null,
+        2
+      );
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2851,11 +2860,6 @@
         if (parsed.theme === "light" || parsed.theme === "dark") {
           setTheme(parsed.theme);
         }
-        if (Array.isArray(parsed.favorites)) {
-          favorites = parsed.favorites;
-          saveFavorites();
-          renderFavoritesStrip();
-        }
         profiles = imported.map((item, idx) => ({
           id: item.id || `imp_${Date.now()}_${idx}`,
           name: item.name || `Profile ${idx + 1}`,
@@ -2871,6 +2875,18 @@
           accent: item.accent || "teal",
           formatter: item.formatter || "pawplay",
         }));
+
+        if (parsed.favsByProfile && typeof parsed.favsByProfile === "object") {
+          for (const [pId, list] of Object.entries(parsed.favsByProfile)) {
+            if (Array.isArray(list)) {
+              localStorage.setItem(`${FAV_PREFIX}${pId}`, JSON.stringify(list));
+            }
+          }
+        }
+        if (Array.isArray(parsed.favorites) && parsed.favorites.length > 0) {
+          localStorage.setItem(`${FAV_PREFIX}${profiles[0].id}`, JSON.stringify(parsed.favorites));
+        }
+
         applyProfile(profiles[0], false);
         $("cookieStatus").style.color = "var(--green)";
         $("cookieStatus").textContent = `Uploaded & loaded ${profiles.length} profile(s) from ${file.name}.`;
@@ -3387,7 +3403,9 @@
         type === "series" ? "Trending Series (25)" : "Trending Movies (25)";
 
       if (trendingCacheByType.has(type)) {
-        renderTrendingItems(trendingCacheByType.get(type));
+        const cached = trendingCacheByType.get(type);
+        indexCatalogItems(cached, type);
+        renderTrendingItems(cached);
         return;
       }
 
@@ -3397,6 +3415,7 @@
         const data = await res.json();
         const items = Array.isArray(data.results) ? data.results : [];
         trendingCacheByType.set(type, items);
+        indexCatalogItems(items, type);
         renderTrendingItems(items);
       } catch {
         $("trendingStrip").innerHTML = `<div class="poster-sub">Unable to load trending titles.</div>`;
@@ -3412,27 +3431,16 @@
       $("trendingStrip").innerHTML = items
         .map((item) => {
           const mType = item.mediaType || fallbackType;
+          const key = `${mType}:${item.tmdbId}`;
           const starred = isFavorite(mType, item.tmdbId);
           return `
-            <div
-              class="trend-card"
-              data-trend-tmdb="${item.tmdbId}"
-              data-trend-type="${mType}"
-              data-trend-title="${encodeURIComponent(item.title)}"
-              data-trend-year="${item.year || ""}"
-              data-trend-poster="${encodeURIComponent(item.poster || "")}"
-            >
+            <div class="trend-card" data-trend-open-key="${key}">
               <button
                 type="button"
-                class="trend-star ${starred ? "active" : ""}"
-                data-fav-toggle="${mType}:${item.tmdbId}"
-                data-fav-type="${mType}"
-                data-fav-tmdb="${item.tmdbId}"
-                data-fav-title="${encodeURIComponent(item.title)}"
-                data-fav-year="${item.year || ""}"
-                data-fav-poster="${encodeURIComponent(item.poster || "")}"
-                title="Favorite"
-              >${starred ? "★" : "☆"}</button>
+                class="star-badge-btn ${starred ? "active" : ""}"
+                data-star-key="${key}"
+                title="Add to profile favorites"
+              >⭐</button>
               ${
                 item.poster
                   ? `<img class="trend-poster" src="${item.poster}" alt="${item.title}" loading="lazy" />`
@@ -3449,43 +3457,32 @@
     }
 
     $("trendingStrip").addEventListener("click", (e) => {
-      const starBtn = e.target.closest("[data-fav-toggle]");
+      const starBtn = e.target.closest("[data-star-key]");
       if (starBtn) {
         e.stopPropagation();
-        toggleFavorite({
-          mediaType: starBtn.dataset.favType,
-          tmdbId: starBtn.dataset.favTmdb,
-          title: decodeURIComponent(starBtn.dataset.favTitle || ""),
-          year: starBtn.dataset.favYear || "",
-          poster: decodeURIComponent(starBtn.dataset.favPoster || ""),
-        });
+        toggleFavoriteByKey(starBtn.dataset.starKey);
         return;
       }
 
-      const card = e.target.closest("[data-trend-title]");
+      const card = e.target.closest("[data-trend-open-key]");
       if (!card) return;
-      const tType = card.dataset.trendType || state.searchMediaType;
-      const tTitle = decodeURIComponent(card.dataset.trendTitle || "");
-      const tYear = card.dataset.trendYear || "";
-      const tTmdb = card.dataset.trendTmdb || "";
-      const tPoster = decodeURIComponent(card.dataset.trendPoster || "");
+      const meta = catalogByKey.get(card.dataset.trendOpenKey);
+      if (!meta) return;
 
-      $("searchQuery").value = tTitle;
-      $("searchYear").value = tYear;
+      $("searchQuery").value = meta.title;
+      $("searchYear").value = meta.year || "";
       updateClearButtonState();
       $("trendingSection").classList.add("hidden");
 
-      renderSearchCards(
-        [{ tmdbId: tTmdb, mediaType: tType, title: tTitle, year: tYear, poster: tPoster, rating: "" }],
-        tType
-      );
+      renderSearchCards([meta], meta.mediaType);
 
-      if (tType === "series" && tTmdb) {
-        openSeriesDrawer({ tmdbId: tTmdb, title: tTitle, year: tYear });
+      if (meta.mediaType === "series" && meta.tmdbId) {
+        openSeriesDrawer({ tmdbId: meta.tmdbId, title: meta.title, year: meta.year });
       }
     });
 
     function renderSearchCards(list, type) {
+      indexCatalogItems(list, type);
       $("resultsTile").classList.remove("hidden");
       $("searchCount").textContent = String(list.length);
       if (list.length === 0) {
@@ -3497,37 +3494,30 @@
         .map((item) => {
           const isSeries = type === "series";
           const btnLabel = isSeries ? "Episodes ▾" : "Cache Now";
+          const key = `${type}:${item.tmdbId}`;
           const starred = isFavorite(type, item.tmdbId);
           return `
             <div class="poster-card">
-              ${
-                item.poster
-                  ? `<img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" />`
-                  : `<div class="poster-img"></div>`
-              }
+              <div class="poster-img-wrap">
+                <button
+                  type="button"
+                  class="star-badge-btn ${starred ? "active" : ""}"
+                  data-star-key="${key}"
+                  title="Add to profile favorites"
+                >⭐</button>
+                ${
+                  item.poster
+                    ? `<img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" />`
+                    : `<div class="poster-img"></div>`
+                }
+              </div>
               <div class="poster-meta">
-                <div class="poster-title-row">
-                  <div class="poster-title">${item.title}</div>
-                  <button
-                    type="button"
-                    class="fav-star-btn ${starred ? "active" : ""}"
-                    data-fav-toggle="${type}:${item.tmdbId}"
-                    data-fav-type="${type}"
-                    data-fav-tmdb="${item.tmdbId}"
-                    data-fav-title="${encodeURIComponent(item.title)}"
-                    data-fav-year="${item.year || ""}"
-                    data-fav-poster="${encodeURIComponent(item.poster || "")}"
-                    title="Favorite"
-                  >${starred ? "★" : "☆"}</button>
-                </div>
+                <div class="poster-title">${item.title}</div>
                 <div class="poster-sub">${item.year || "—"} ${item.rating ? `• ★ ${item.rating}` : ""}</div>
                 <button
                   type="button"
                   class="mini-btn accent"
-                  data-item-type="${type}"
-                  data-item-tmdb="${item.tmdbId}"
-                  data-item-title="${encodeURIComponent(item.title)}"
-                  data-item-year="${item.year || ""}"
+                  data-item-key="${key}"
                 >${btnLabel}</button>
               </div>
             </div>
@@ -3552,6 +3542,7 @@
         const res = await fetch(`${getConfigBase()}/search-title?${params.toString()}`);
         const data = await res.json();
         const list = Array.isArray(data.results) ? data.results.slice(0, 6) : [];
+        indexCatalogItems(list, type);
         if (list.length === 0) {
           box.classList.remove("open");
           box.innerHTML = "";
@@ -3564,9 +3555,7 @@
             <button
               type="button"
               class="suggestion-item"
-              data-suggest-tmdb="${item.tmdbId}"
-              data-suggest-title="${encodeURIComponent(item.title)}"
-              data-suggest-year="${item.year || ""}"
+              data-suggest-key="${type}:${item.tmdbId}"
             >
               ${
                 item.poster
@@ -3605,19 +3594,19 @@
     });
 
     $("searchSuggestions").addEventListener("click", (e) => {
-      const item = e.target.closest("[data-suggest-title]");
+      const item = e.target.closest("[data-suggest-key]");
       if (!item) return;
-      const title = decodeURIComponent(item.dataset.suggestTitle);
-      const year = item.dataset.suggestYear || "";
-      const tmdbId = item.dataset.suggestTmdb || "";
-      $("searchQuery").value = title;
-      if (year) $("searchYear").value = year;
+      const meta = catalogByKey.get(item.dataset.suggestKey);
+      if (!meta) return;
+
+      $("searchQuery").value = meta.title;
+      if (meta.year) $("searchYear").value = meta.year;
       updateClearButtonState();
       $("searchSuggestions").classList.remove("open");
 
       runTitleSearch().then(() => {
-        if (state.searchMediaType === "series" && tmdbId) {
-          openSeriesDrawer({ tmdbId, title, year });
+        if (state.searchMediaType === "series" && meta.tmdbId) {
+          openSeriesDrawer({ tmdbId: meta.tmdbId, title: meta.title, year: meta.year });
         }
       });
     });
@@ -3743,35 +3732,28 @@
     }
 
     $("searchResults").addEventListener("click", (e) => {
-      const favBtn = e.target.closest("[data-fav-toggle]");
-      if (favBtn) {
-        toggleFavorite({
-          mediaType: favBtn.dataset.favType,
-          tmdbId: favBtn.dataset.favTmdb,
-          title: decodeURIComponent(favBtn.dataset.favTitle || ""),
-          year: favBtn.dataset.favYear || "",
-          poster: decodeURIComponent(favBtn.dataset.favPoster || ""),
-        });
+      const starBtn = e.target.closest("[data-star-key]");
+      if (starBtn) {
+        e.stopPropagation();
+        toggleFavoriteByKey(starBtn.dataset.starKey);
         return;
       }
 
-      const btn = e.target.closest("[data-item-tmdb]");
+      const btn = e.target.closest("[data-item-key]");
       if (!btn || btn.disabled) return;
-      const iType = btn.dataset.itemType;
-      const iTmdb = btn.dataset.itemTmdb;
-      const iTitle = decodeURIComponent(btn.dataset.itemTitle || "");
-      const iYear = btn.dataset.itemYear || "";
+      const meta = catalogByKey.get(btn.dataset.itemKey);
+      if (!meta) return;
 
-      if (iType === "series") {
-        openSeriesDrawer({ tmdbId: iTmdb, title: iTitle, year: iYear });
+      if (meta.mediaType === "series") {
+        openSeriesDrawer({ tmdbId: meta.tmdbId, title: meta.title, year: meta.year });
         return;
       }
 
       triggerWarmJob({
         mediaType: "movie",
-        cacheId: `tmdb:${iTmdb}`,
-        title: iTitle,
-        year: iYear,
+        cacheId: `tmdb:${meta.tmdbId}`,
+        title: meta.title,
+        year: meta.year,
         sourceBtn: btn,
       });
     });
@@ -3967,6 +3949,7 @@
       const matchingProf = profiles.find((p) => p.uiCookie === currentVal);
       state.activeProfileId = matchingProf ? matchingProf.id : null;
       persistProfiles();
+      loadProfileFavorites();
       renderProfileMenu();
       updateAll();
       scheduleLiveHealthCheck();
@@ -3988,8 +3971,8 @@
     });
 
     applySavedTheme();
-    loadFavorites();
     loadStorage();
+    loadProfileFavorites();
     setSearchMediaType("movie");
     renderProfileMenu();
     renderFavoritesStrip();
